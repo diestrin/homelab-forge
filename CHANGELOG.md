@@ -62,6 +62,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Single-user Nix store permissions after privileged system-manager apply:
+  [`docs/runbooks/nix-store-permissions.md`](./docs/runbooks/nix-store-permissions.md),
+  early `./bootstrap` writability check, and post-switch `chown` in
+  `nix/scripts/apply-system-privileged.sh` so HM is not left with
+  `opening lock file … Permission denied`.
 - Radarr can add qBittorrent 5.2. The 5.28 image treated qBittorrent's empty
   HTTP 204 login as a failure and reported "Unable to connect" on the host
   field. The image is now 7.0.3.

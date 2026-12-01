@@ -34,6 +34,13 @@ if ! git -C "$REPO_ROOT" ls-files --error-unmatch nix/flake.nix >/dev/null 2>&1;
   git -C "$REPO_ROOT" add nix/
 fi
 
+if [[ ! -w /nix/store ]]; then
+  echo "error: /nix/store is not writable by $(id -un) (likely root:nixbld after sudo/system-manager)." >&2
+  echo "       Repair: docs/runbooks/nix-store-permissions.md" >&2
+  echo "       Quick fix: sudo chown \"\$(id -un):\$(id -gn)\" /nix/store" >&2
+  exit 1
+fi
+
 echo "==> Home Manager switch (diestrin@localpower)"
 nix run home-manager/release-25.05 -- switch --flake "$FLAKE#diestrin" -b backup-phase1
 

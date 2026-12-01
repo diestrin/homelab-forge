@@ -12,6 +12,14 @@ sudo -v
 echo "==> system-manager switch (localpower)"
 nix run 'github:numtide/system-manager' -- switch --flake "$FLAKE#localpower" --sudo
 
+# system-manager --sudo / root nix ops can flip /nix/store to root:nixbld.
+# Restore single-user ownership so later ./bootstrap / HM still works.
+store_owner="$(stat -c '%U' /nix/store 2>/dev/null || true)"
+if [[ "$store_owner" != "$(id -un)" ]]; then
+  echo "==> Restoring single-user ownership of /nix/store (was ${store_owner:-unknown})"
+  sudo chown "$(id -un):$(id -gn)" /nix/store
+fi
+
 echo "==> Verification"
 test -f /etc/sysctl.d/99-homelab-forge.conf
 test -f /etc/systemd/journald.conf.d/99-homelab-forge.conf

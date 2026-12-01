@@ -46,6 +46,10 @@ Builds the Home Manager activation package and the system-manager toplevel (no h
 
 ## Notes
 
+- **Single-user Nix store ownership** — `/nix/store` must stay writable by the
+  login user. If `./bootstrap` fails with `opening lock file … Permission denied`,
+  see [`../docs/runbooks/nix-store-permissions.md`](../docs/runbooks/nix-store-permissions.md).
+  `scripts/apply-system-privileged.sh` restores ownership after `system-manager --sudo`.
 - **Flakes must be git-tracked** — Nix ignores untracked files in a dirty worktree.
 - First HM switch may move conflicting dotfiles to `*.backup-phase1`. Pre-switch copies also live under gitignored `backups/phase1_*`.
 - Imperative `nix-env -i` packages (e.g. older `gh` / `age`) conflict with HM; remove them before switch (`nix-env -e <pkg>`). Keep the installer `nix` package.

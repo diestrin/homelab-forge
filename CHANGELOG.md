@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Single-user Nix store permissions after privileged system-manager apply:
+  [`docs/runbooks/nix-store-permissions.md`](./docs/runbooks/nix-store-permissions.md),
+  early `./bootstrap` writability check, and post-switch `chown` in
+  `nix/scripts/apply-system-privileged.sh` so HM is not left with
+  `opening lock file … Permission denied`.
+
 ### Added
 
 - Tailscale SSH failover for phone-hotspot WAN (ADR-018): Nix system-manager

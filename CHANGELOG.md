@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Bump host Tailscale via Nix: overlay `tailscale` from `nixpkgs-unstable`
+  (1.102.4 → 1.104.7) into Home Manager and system-manager so the CLI and
+  `tailscaled` match. `nixpkgs-unstable` lock advanced; `nixos-25.05` / Home
+  Manager pins unchanged (25.05 still ships Tailscale 1.82.5; host previously
+  also saw system-manager's own pin at 1.98.8). Codex CLI follows unstable
+  (0.154.0 → 0.172.0).
+
 ### Added
 
 - Tailscale SSH failover for phone-hotspot WAN (ADR-018): Nix system-manager

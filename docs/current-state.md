@@ -62,6 +62,16 @@ Cursor My Machines (ADR-012). Historical records below for reference.
 - SSH remains hardened; Vault/Argo UIs ClusterIP only (port-forward / SSH tunnel).
 - Factory Projects board is public; task YAML contains no secrets.
 
+## WAN failover (ADR-018)
+
+- Primary WAN: No-IP → home router port-forward → NUC (SSH/HTTPS).
+- Secondary SSH path: Tailscale (MagicDNS / Tailscale IP) when the NUC is on a
+  phone hotspot or ISP port-forwards are unreachable. Installed with **Nix**
+  (system-manager daemon + Home Manager CLI); UFW via `ufw-tailscale.sh` —
+  never disable UFW.
+- Cloudflare Tunnel for public HTTPS during outage: deferred unless required.
+- Runbook: [runbooks/hotspot-wan-failover.md](./runbooks/hotspot-wan-failover.md).
+
 ## Implications
 
 1. After reboot: follow [operations.md](./runbooks/operations.md) (unseal Vault, verify certs/Argo, restart Cursor worker).

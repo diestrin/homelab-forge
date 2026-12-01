@@ -93,6 +93,7 @@ Highlights:
 | [ADR-014](./docs/decisions/ADR-014-media-platform.md) | Jellyfin + arr media stack | Accepted |
 | [ADR-015](./docs/decisions/ADR-015-s3-storage.md) | Garage S3, public and LAN URLs | Accepted |
 | [ADR-016](./docs/decisions/ADR-016-obico-printer-monitoring.md) | Self-hosted Obico printer monitoring | Accepted |
+| [ADR-018](./docs/decisions/ADR-018-tailscale-ssh-failover.md) | Tailscale SSH failover (hotspot WAN) | Accepted |
 
 ## Accepted answers (formerly open questions)
 
@@ -108,6 +109,7 @@ Highlights:
 | — | Host IDS | **Import `host-watch`** into `security/host-watch/` — ADR-005 |
 | — | CD | **Argo CD** syncs from `main` — ADR-008 |
 | — | Slack / unattended factory | **Socket Mode + plan PR gate + Cursor SDK** — ADR-009 |
+| — | Hotspot / ISP outage SSH | **Tailscale mesh** for plain SSH; Cloudflare Tunnel only if public HTTPS must survive — ADR-018 |
 
 ## What to take from prior work
 

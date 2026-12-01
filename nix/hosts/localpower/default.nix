@@ -3,6 +3,7 @@
   imports = [
     ../../modules/system/sysctl.nix
     ../../modules/system/journald.nix
+    ../../modules/system/tailscale.nix
   ];
 
   nixpkgs.hostPlatform = "x86_64-linux";
@@ -11,6 +12,7 @@
   system-manager.allowAnyDistro = false;
 
   # Do not manage SSH/UFW/fail2ban here — Phase 0 scripts remain authoritative.
+  # Tailscale package is declared in modules/system/tailscale.nix (ADR-018).
   environment.systemPackages = [ ];
 
   # Apply sysctl drop-ins after /etc is populated.

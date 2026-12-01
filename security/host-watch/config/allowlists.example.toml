@@ -17,6 +17,9 @@ allow_substrings = [
   "docker-proxy",
   "rootlesskit",
   "slirp4netns",
+  # Tailscale SSH failover (ADR-018)
+  "tailscaled",
+  "tailscale",
   # Phase 2 sandboxes (Incus L2 when installed)
   "incusd",
   "incus ",
@@ -182,6 +185,7 @@ allow_org_substrings = [
   "Akamai",
   "Cursor",
   "OpenAI",
+  "Tailscale",
 ]
 
 # Always-allowed peer IPs / CIDRs
@@ -191,6 +195,7 @@ allow_peers = [
   "192.168.0.0/16",
   "10.0.0.0/8",
   "172.16.0.0/12",
+  "100.64.0.0/10", # Tailscale CGNAT (ADR-018)
 ]
 
 # Do not flag peers connected to these local ports (e.g. inbound SSH / HTTPS)

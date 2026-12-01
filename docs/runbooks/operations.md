@@ -37,6 +37,11 @@ curl -fsSI https://localpower.diegobarahona.com | head -3
   keeps the A record fresh and forwards 22/80/443 to the NUC.
 - If DNS is stale: check the router's DDNS client status (details in the private
   inventory). If HTTPS fails but DNS is fine, continue — Traefik/LE checks below.
+- If the NUC is on a **phone hotspot** (ISP outage), public SSH/HTTPS via No-IP
+  will usually fail. Use Tailscale SSH instead; see
+  [hotspot-wan-failover.md](./hotspot-wan-failover.md) (ADR-018). After uplink
+  changes, restart the My Machines worker if it is unhealthy
+  (`systemctl --user restart cursor-my-machines-worker.service`).
 
 ### 3. Unseal Vault
 
@@ -149,6 +154,7 @@ The former shell CronJob `forge-node-alert` is superseded by PrometheusRule aler
 
 - [media.md](./media.md) — Jellyfin + arr stack first-run (ADR-014).
 - [network-exposure.md](./network-exposure.md) — WAN path, ports, SSH hardening.
+- [hotspot-wan-failover.md](./hotspot-wan-failover.md) — phone hotspot + Tailscale SSH (ADR-018).
 - [vault.md](./vault.md) — init, unseal, policies, ESO.
 - [gitops.md](./gitops.md) — Argo CD flow from `main`.
 - [factory.md](./factory.md) — task queue, worker daemon, review gate.

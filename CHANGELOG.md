@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Tailscale SSH failover for phone-hotspot WAN (ADR-018): Nix system-manager
+  daemon + Home Manager CLI, UFW helper, host-watch allowlists, and
+  [`docs/runbooks/hotspot-wan-failover.md`](./docs/runbooks/hotspot-wan-failover.md).
+  Cloudflare Tunnel for public HTTPS during outage remains deferred.
+
 - Obico public endpoint (ADR-016): `https://obico.localpower.diegobarahona.com`
   with Let's Encrypt. `/admin` is denied at Traefik (Middleware `admin-deny`), and
   NetworkPolicies let Traefik reach the web pod and the ACME solver.

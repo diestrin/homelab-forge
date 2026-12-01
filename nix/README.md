@@ -9,8 +9,8 @@ Declarative user + selected host config for Ubuntu (ADR-001).
 | `flake.nix` / `flake.lock` | Pinned inputs (`nixpkgs` 25.05, Home Manager, system-manager) |
 | `home/diestrin.nix` | Home Manager entry for user `diestrin` |
 | `modules/home/*` | Shell (zsh/OMZ/Spaceship), git, direnv, CLIs |
-| `hosts/localpower/` | system-manager entry (sysctl + journald only) |
-| `modules/system/*` | Root-owned drop-ins under `/etc` |
+| `hosts/localpower/` | system-manager entry (sysctl + journald + Tailscale) |
+| `modules/system/*` | Root-owned drop-ins under `/etc` + `tailscaled` (ADR-018) |
 | `scripts/apply-system-privileged.sh` | `sudo` apply for system-manager |
 
 SSH / UFW / fail2ban stay under [`../security/scripts/`](../security/scripts/) (Phase 0).

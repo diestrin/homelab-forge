@@ -6,6 +6,7 @@ Phase 1 is **additive Nix**. Do not aggressively remove apt packages.
 | --- | --- | --- |
 | Kernel / firmware | apt / fwupd | ADR-001 — not Nix |
 | OpenSSH, UFW, fail2ban | apt + Phase 0 scripts | Not system-manager |
+| Tailscale | Nix: system-manager daemon + HM CLI | ADR-018; `nix/modules/system/tailscale.nix`; UFW via `ufw-tailscale.sh`; not apt |
 | `zsh` binary | apt | HM configures via Nix oh-my-zsh / plugins |
 | `git`, `jq`, `fzf`, `direnv` | apt **and** Nix HM | Nix profile usually wins on PATH; OK if versions differ |
 | `rg`, `fd`, `bat`, `gh`, `age`, `tree`, `gnumake` | Nix (Home Manager) | Prefer HM over `nix-env -i` |

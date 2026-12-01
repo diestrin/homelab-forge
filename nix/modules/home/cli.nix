@@ -13,6 +13,8 @@
     kubernetes-helm
     k9s
     ripgrep
+    # Tailscale CLI (ADR-018). Daemon is system-manager (`nix/modules/system/tailscale.nix`).
+    tailscale
     tree
     vault
     claude-code

@@ -62,14 +62,22 @@ Cursor My Machines (ADR-012). Historical records below for reference.
 - SSH remains hardened; Vault/Argo UIs ClusterIP only (port-forward / SSH tunnel).
 - Factory Projects board is public; task YAML contains no secrets.
 
-## WAN failover (ADR-018)
+## WAN / public HTTPS (ADR-003 amended, #118)
 
-- Primary WAN: No-IP → home router port-forward → NUC (SSH/HTTPS).
+- **Target primary HTTPS:** Cloudflare Tunnel → in-cluster Traefik (edge TLS +
+  HTTP origin). GitOps: `k8s/platform/cloudflare-tunnel/`. Runbook:
+  [runbooks/cloudflare-tunnel.md](./runbooks/cloudflare-tunnel.md).
+- **Dual-path until cutover/#120:** No-IP → home router port-forward → NUC
+  `:80`/`:443` remains for rollback and HTTP-01.
+- Tunnel token lives in Vault `secret/forge/cloudflare` only (never git).
+
+## WAN failover SSH (ADR-018)
+
 - Secondary SSH path: Tailscale (MagicDNS / Tailscale IP) when the NUC is on a
   phone hotspot or ISP port-forwards are unreachable. Installed with **Nix**
   (system-manager daemon + Home Manager CLI); UFW via `ufw-tailscale.sh` —
   never disable UFW.
-- Cloudflare Tunnel for public HTTPS during outage: deferred unless required.
+- Public HTTPS during hotspot: outbound Cloudflare Tunnel once DNS is cut over.
 - Runbook: [runbooks/hotspot-wan-failover.md](./runbooks/hotspot-wan-failover.md).
 
 ## Implications

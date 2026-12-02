@@ -20,6 +20,8 @@ allow_substrings = [
   # Tailscale SSH failover (ADR-018)
   "tailscaled",
   "tailscale",
+  # Cloudflare Tunnel connector (ADR-003 amended / #118; usually in-cluster)
+  "cloudflared",
   # Phase 2 sandboxes (Incus L2 when installed)
   "incusd",
   "incus ",

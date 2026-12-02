@@ -242,7 +242,8 @@ of Cast.
 - **Phone / PC (away from home):** Jellyfin Android/iOS/web against the
   public HTTPS URL. Create per-person Jellyfin users (no shared admin).
 - **Chromecast (Cast button):** the Chromecast must reach that HTTPS URL
-  (same WAN path as the phone). LAN and remote both go through Traefik.
+  (Cloudflare Tunnel → Traefik after #118 cutover; dual-path No-IP until then).
+  LAN and remote both go through Traefik Ingress.
 - **Chromecast with Google TV / Android TV / most smart TVs:** install the
   native Jellyfin app instead of Cast. Point it at the public URL (or the
   LAN Service IP only if you accept a split-horizon later).
@@ -287,4 +288,5 @@ Expect that noise after qBittorrent starts; it is not a new host listener.
 - [gitops.md](./gitops.md) — merge → Argo.
 - [vault.md](./vault.md) — unseal, ESO.
 - [operations.md](./operations.md) — cold start.
-- [network-exposure.md](./network-exposure.md) — WAN 80/443.
+- [network-exposure.md](./network-exposure.md) — WAN / dual-path ports.
+- [cloudflare-tunnel.md](./cloudflare-tunnel.md) — public HTTPS via Tunnel.

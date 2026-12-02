@@ -12,37 +12,48 @@ bootstrap inventory (outside git): `/media/diestrin/data/secrets/bootstrap/inven
 
 ## Intended WAN path
 
+**Primary public HTTPS (ADR-003 amended / #118):**
+
 ```text
-Internet → DDNS hostname → home router port-forward → NUC
+Internet → Cloudflare edge (HTTPS) → Tunnel → cloudflared → Traefik Ingress
 ```
 
-- Preferred app/SSH hostname: `localpower.diegobarahona.com`
-- DNS resolves via a CNAME to an operator-controlled DDNS name, then to the home
-  public A record (verified at Phase 0; not CGNAT for this path).
+**Dual-path / rollback (until #120 closes router ports):**
+
+```text
+Internet → DDNS hostname → home router port-forward → NUC :80/:443 → Traefik
+```
+
+- Preferred app hostname: `localpower.diegobarahona.com` (+ `*.localpower...`)
+- Tunnel cutover: proxied CNAME → `<tunnel-id>.cfargotunnel.com` (zone on Cloudflare).
+- Historical No-IP CNAME → home A record remains valid until DNS migrates; keep
+  router 80/443 during canary. Details: [cloudflare-tunnel.md](./cloudflare-tunnel.md).
 - Historical note: router may forward a non-default external SSH port to NUC `:22`.
   Confirm in the router UI; do not publish the external port mapping in this file.
+  WAN SSH retirement is #120 (LAN + Tailscale only).
 
 ## Hotspot failover (Tailscale SSH)
 
 When the NUC uplink is a phone hotspot, the router/No-IP path usually cannot
 accept inbound SSH or HTTPS (mobile CGNAT). Use Tailscale for **plain SSH**
-failover (MagicDNS or Tailscale IP). Do not disable UFW.
+failover (MagicDNS or Tailscale IP). Public HTTPS uses the **outbound**
+Cloudflare Tunnel once DNS is cut over. Do not disable UFW.
 
 - Decision: [ADR-018](../decisions/ADR-018-tailscale-ssh-failover.md)
 - Runbook: [hotspot-wan-failover.md](./hotspot-wan-failover.md)
 - Install: Nix system-manager (`nix/modules/system/tailscale.nix`) + HM CLI;
   wrappers `security/scripts/install-tailscale.sh`, `security/scripts/ufw-tailscale.sh`
-- Cloudflare Tunnel for public HTTPS during outage is optional follow-on only;
-  not required for Cursor/Claude SSH.
+- HTTPS tunnel: [cloudflare-tunnel.md](./cloudflare-tunnel.md)
 
 ## Public ports
 
-| Port | Phase 0 | Later |
+| Port | Phase 0 / dual-path | After #120 |
 | --- | --- | --- |
-| SSH (`22` on host) | **Allowed** (UFW rate-limit + fail2ban) | Keep hardened |
-| `80` / `443` | Open with Traefik (Phase 3) | UFW allow + router port-forward; LE HTTP-01 |
+| SSH (`22` on host) | **Allowed** (UFW rate-limit + fail2ban) | LAN CIDR + Tailscale only |
+| `80` / `443` | Open with Traefik (LE HTTP-01 + dual-path) | **Closed** on WAN; Traefik still serves tunnel origin in-cluster |
 
 Open 80/443 only when Traefik is ready to serve ACME in the same session (`k8s/bootstrap/ufw-k3s.sh`).
+Do not close router 80/443 until tunnel canary + media smoke tests pass off-LAN.
 
 ## Controls
 

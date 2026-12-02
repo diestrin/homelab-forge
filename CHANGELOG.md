@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Terraform edge root (`terraform/edge/`, ADR-019): Cloudflare Tunnel +
+  explicit public DNS hostnames and Tailscale ACL as code; Vault-backed
+  provider env (`secret/forge/cloudflare` `api_token`, `secret/forge/tailscale`
+  OAuth); import helpers for existing tunnel `cff7eb98-…`. Universal SSL /
+  no multi-level `*.localpower` wildcard documented in runbooks.
+
 - Cloudflare Tunnel for public HTTPS (#118): GitOps `cloudflared` in
   `k8s/platform/cloudflare-tunnel/` (Vault `secret/forge/cloudflare` →
   ExternalSecret), Traefik HTTP origin, ADR-003 / ADR-018 / `PLAN.md`

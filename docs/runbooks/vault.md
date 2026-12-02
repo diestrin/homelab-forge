@@ -80,6 +80,8 @@ Slack + Cursor SDK (ADR-009):
 | `obico/obico-secrets`, `obico/obico-db` | `secret/forge/obico` | Django secret key + database URL (ADR-016) |
 | `cloudflare/cloudflared-token` | `secret/forge/cloudflare` (`tunnel_token`) | Cloudflare Tunnel connector (#118) |
 | `tailscale/operator-oauth` | `secret/forge/tailscale` (`oauth_client_id`, `oauth_client_secret`) | Tailscale Kubernetes Operator (#119) |
+| *(Terraform env, not ESO)* | `secret/forge/cloudflare` (`api_token`) | `terraform/edge` Cloudflare provider (ADR-019) |
+| *(Terraform env, not ESO)* | `secret/forge/tailscale` (same OAuth fields; ACL scopes as needed) | `terraform/edge` Tailscale provider (ADR-019) |
 
 Family Agile sync reads
 `secret/family-agile/notion` (`token`) and `secret/family-agile/habitica`

@@ -36,8 +36,12 @@ GitOps will not become Healthy until these exist. No secrets in git.
 
 ### 1. ACL tags and grants
 
-In [Tailscale Access controls](https://login.tailscale.com/admin/acls), merge
-(do not replace unrelated rules):
+Desired tags/grants live in [`terraform/edge/acl.hujson`](../../terraform/edge/acl.hujson)
+([ADR-019](../decisions/ADR-019-terraform-edge.md)). Import the live policy
+before apply (`terraform import tailscale_acl.tailnet acl`) — the resource
+**replaces the whole policy file**. Until Terraform owns it, merge the same
+block in [Tailscale Access controls](https://login.tailscale.com/admin/acls)
+(do not wipe unrelated rules):
 
 ```json
 {
@@ -58,6 +62,11 @@ In [Tailscale Access controls](https://login.tailscale.com/admin/acls), merge
 
 Tighten `src` later to specific devices or a `tag:family-ops` if needed.
 Do **not** add Funnel `nodeAttrs` for `tag:k8s` / `tag:homelab-admin`.
+
+Terraform's Tailscale provider needs policy/ACL scopes on the OAuth client (or
+an API key). The k8s operator client scopes (`devices:core`, `auth_keys`,
+`services`) alone cannot import/apply ACLs — extend scopes or use a separate
+TF credential in Vault.
 
 ### 2. OAuth client
 

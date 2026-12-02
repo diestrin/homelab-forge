@@ -16,15 +16,23 @@ Cleanup: PR closed, branch deleted, or manual workflow → delete `forge-preview
 
 ## Operator one-time setup
 
-### 1. Wildcard DNS
+### 1. Preview DNS / TLS
 
-Add `*.localpower.diegobarahona.com` on the public path used for production:
+`pr-<n>.localpower.diegobarahona.com` is a **multi-level** name.
+[`terraform/edge`](../../terraform/edge/) intentionally manages **explicit**
+family hostnames only: Cloudflare Universal SSL covers one label under the
+zone; a `*.localpower…` wildcard cert needs Advanced Certificate Manager
+([ADR-019](../decisions/ADR-019-terraform-edge.md)).
 
-- **Cloudflare Tunnel (#118):** public hostname `*.localpower.diegobarahona.com`
-  → `http://traefik.kube-system.svc.cluster.local:80`, proxied CNAME to the
-  tunnel. See [`cloudflare-tunnel.md`](./cloudflare-tunnel.md).
-- **Dual-path / rollback:** same wildcard → NUC via No-IP/router (see
-  [`network-exposure.md`](./network-exposure.md)).
+Options for previews:
+
+- **ACM / Total TLS:** add a tunnel public hostname + proxied DNS for
+  `*.localpower.diegobarahona.com` outside Universal-SSL-only assumptions (see
+  [`cloudflare-tunnel.md`](./cloudflare-tunnel.md)).
+- **Single-label rename:** e.g. `pr-<n>-localpower.diegobarahona.com` (fits
+  `*.diegobarahona.com`) — requires preview Ingress/workflow changes.
+- **Dual-path / rollback:** No-IP/router path in
+  [`network-exposure.md`](./network-exposure.md).
 
 ### 2. Vault CI credentials (optional SoR)
 

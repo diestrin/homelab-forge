@@ -1,5 +1,13 @@
 # Host config backups (may contain local paths)
 backups/
+# Terraform local state / var files (secrets) — lockfile under terraform/edge is committed
+**/terraform.tfstate
+**/terraform.tfstate.*
+**/.terraform/
+**/terraform.tfvars
+**/backend.hcl
+**/.vault-env
+
 # Python
 __pycache__/
 *.pyc

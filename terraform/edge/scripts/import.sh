@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+# Discover Cloudflare DNS record IDs and print / optionally run terraform imports.
+#
+# Prerequisites:
+#   - source ./scripts/vault-env.sh  (CLOUDFLARE_API_TOKEN + Tailscale OAuth)
+#   - terraform.tfvars with cloudflare_zone_id
+#   - terraform init
+#
+# Usage:
+#   ./scripts/import.sh              # print import commands + suggested tfvars map
+#   ./scripts/import.sh --apply      # terraform plan (import blocks) after writing dns ids hint
+#   ./scripts/import.sh --legacy     # also print classic `terraform import` one-liners
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "${ROOT}"
+
+ACCOUNT_ID="${TF_VAR_cloudflare_account_id:-884d9115d0b7a1175c0712d86f23ec37}"
+TUNNEL_ID="${TF_VAR_tunnel_id:-cff7eb98-4b08-439b-80ae-84315c4f1676}"
+ZONE_ID="${TF_VAR_cloudflare_zone_id:-}"
+APPLY=0
+LEGACY=0
+
+for arg in "$@"; do
+  case "${arg}" in
+    --apply) APPLY=1 ;;
+    --legacy) LEGACY=1 ;;
+    -h|--help)
+      sed -n '2,16p' "$0"
+      exit 0
+      ;;
+  esac
+done
+
+if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
+  cat >&2 <<'EOF'
+CLOUDFLARE_API_TOKEN is not set.
+
+Diego / operator steps:
+  1. Cloudflare dashboard → My Profile → API Tokens → Create Token
+     Permissions: Zone.DNS Edit (zone diegobarahona.com),
+     Account.Cloudflare Tunnel Edit (or Cloudflare One / Zero Trust tunnel edit).
+  2. Store in Vault (keep existing tunnel_token):
+       vault kv patch secret/forge/cloudflare api_token='…'
+  3. On localpower:
+       kubectl -n forge-system port-forward svc/vault 8200:8200 &
+       export VAULT_ADDR=http://127.0.0.1:8200
+       export VAULT_TOKEN="$(cat /media/diestrin/data/secrets/vault/root.token)"
+       cd terraform/edge && source ./scripts/vault-env.sh
+  4. Re-run this script.
+
+Without the API token, Cloudflare import cannot run. Stop here.
+EOF
+  exit 2
+fi
+
+if [[ -z "${ZONE_ID}" && -f terraform.tfvars ]]; then
+  ZONE_ID="$(awk -F'=|"' '/cloudflare_zone_id/ {for(i=1;i<=NF;i++) if($i ~ /^[a-f0-9]{32}$/) print $i}' terraform.tfvars | head -1 || true)"
+fi
+
+if [[ -z "${ZONE_ID}" ]]; then
+  echo "Set cloudflare_zone_id in terraform.tfvars (or TF_VAR_cloudflare_zone_id)." >&2
+  echo "Dashboard → diegobarahona.com → Overview → Zone ID." >&2
+  exit 2
+fi
+
+HOSTS=(
+  localpower.diegobarahona.com
+  media.localpower.diegobarahona.com
+  requests.localpower.diegobarahona.com
+  obico.localpower.diegobarahona.com
+  gbrain.localpower.diegobarahona.com
+  s3.localpower.diegobarahona.com
+)
+
+echo "== Cloudflare tunnel / config (known IDs) =="
+echo "import tunnel:  ${ACCOUNT_ID}/${TUNNEL_ID}"
+echo "import config:  ${ACCOUNT_ID}/${TUNNEL_ID}"
+if [[ "${LEGACY}" -eq 1 ]]; then
+  echo "terraform import 'cloudflare_zero_trust_tunnel_cloudflared.public' '${ACCOUNT_ID}/${TUNNEL_ID}'"
+  echo "terraform import 'cloudflare_zero_trust_tunnel_cloudflared_config.public' '${ACCOUNT_ID}/${TUNNEL_ID}'"
+fi
+
+echo
+echo "== Discovering DNS record IDs in zone ${ZONE_ID} =="
+API="https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/dns_records?per_page=100"
+RESP="$(curl -fsS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json" "${API}")"
+
+python3 - "${RESP}" "${ZONE_ID}" "${LEGACY}" "${HOSTS[@]}" <<'PY'
+import json, sys
+resp = json.loads(sys.argv[1])
+zone_id = sys.argv[2]
+legacy = sys.argv[3] == "1"
+hosts = sys.argv[4:]
+if not resp.get("success"):
+    print("Cloudflare API error:", resp, file=sys.stderr)
+    sys.exit(1)
+by_name = {}
+for rec in resp.get("result", []):
+    by_name.setdefault(rec.get("name"), []).append(rec)
+
+print("dns_record_ids = {")
+missing = []
+for h in hosts:
+    recs = by_name.get(h, [])
+    cnames = [r for r in recs if r.get("type") == "CNAME"]
+    pick = cnames[0] if cnames else (recs[0] if recs else None)
+    if not pick:
+        missing.append(h)
+        print(f'  # "{h}" = "MISSING"')
+        continue
+    rid = pick["id"]
+    print(f'  "{h}" = "{rid}",  # {pick.get("type")} → {pick.get("content")} proxied={pick.get("proxied")}')
+    if legacy:
+        print(f"# terraform import 'cloudflare_dns_record.public[\"{h}\"]' '{zone_id}/{rid}'", file=sys.stderr)
+print("}")
+if missing:
+    print("Missing DNS records (create via apply or dashboard):", ", ".join(missing), file=sys.stderr)
+PY
+
+echo
+echo "== Tailscale ACL =="
+if [[ -z "${TAILSCALE_OAUTH_CLIENT_ID:-}" || -z "${TAILSCALE_OAUTH_CLIENT_SECRET:-}" ]]; then
+  echo "Tailscale OAuth env not set — source ./scripts/vault-env.sh" >&2
+  echo "Also ensure the OAuth client (or API key) can read/write the policy file." >&2
+  exit 3
+fi
+
+# Probe ACL scope
+TOK="$(curl -fsS -u "${TAILSCALE_OAUTH_CLIENT_ID}:${TAILSCALE_OAUTH_CLIENT_SECRET}" \
+  https://api.tailscale.com/api/v2/oauth/token -d grant_type=client_credentials \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')"
+CODE="$(curl -s -o /tmp/ts-acl.json -w '%{http_code}' -H "Authorization: Bearer ${TOK}" \
+  https://api.tailscale.com/api/v2/tailnet/-/acl)"
+if [[ "${CODE}" != "200" ]]; then
+  cat >&2 <<EOF
+Tailscale ACL API returned HTTP ${CODE}.
+Current OAuth client likely lacks policy/ACL scopes (devices:core auth_keys services only).
+
+Diego / operator:
+  1. Tailscale admin → Trust credentials → edit OAuth client (or create a TF-specific one)
+  2. Add ACL / policy scopes sufficient to read+write the tailnet policy file
+  3. If you create a new client for Terraform only, store it in Vault under a
+     distinct path or rotate secret/forge/tailscale carefully (k8s operator uses it)
+  4. source ./scripts/vault-env.sh && re-run ./scripts/import.sh
+
+Classic import once scopes work:
+  terraform import tailscale_acl.tailnet acl
+
+Then merge the live policy into acl.hujson before apply (resource replaces whole file).
+EOF
+  exit 3
+fi
+
+echo "ACL readable — import block id = acl"
+if [[ "${LEGACY}" -eq 1 ]]; then
+  echo "terraform import 'tailscale_acl.tailnet' acl"
+fi
+echo "Export live policy for merge:"
+echo "  curl -fsS -H \"Authorization: Bearer \$TOK\" https://api.tailscale.com/api/v2/tailnet/-/acl > /tmp/acl-live.hujson"
+echo "  # merge into acl.hujson, then terraform plan"
+
+if [[ "${APPLY}" -eq 1 ]]; then
+  echo
+  echo "== terraform plan (import blocks) =="
+  echo "Paste dns_record_ids into terraform.tfvars first, then:"
+  echo "  terraform plan"
+fi

@@ -1,0 +1,22 @@
+# Copy to terraform.tfvars (gitignored) or pass -var / TF_VAR_*.
+# Never put API tokens in this file — use env / scripts/vault-env.sh.
+
+cloudflare_account_id = "884d9115d0b7a1175c0712d86f23ec37"
+cloudflare_zone_id    = "REPLACE_WITH_ZONE_ID" # dashboard → diegobarahona.com Overview
+cloudflare_zone_name  = "diegobarahona.com"
+
+tunnel_id   = "cff7eb98-4b08-439b-80ae-84315c4f1676"
+tunnel_name = "homelab-forge-public"
+
+# After scripts/import.sh discovers record IDs:
+# dns_record_ids = {
+#   "localpower.diegobarahona.com"          = "…"
+#   "media.localpower.diegobarahona.com"     = "…"
+#   "requests.localpower.diegobarahona.com"  = "…"
+#   "obico.localpower.diegobarahona.com"     = "…"
+#   "gbrain.localpower.diegobarahona.com"    = "…"
+#   "s3.localpower.diegobarahona.com"        = "…"
+# }
+
+# manage_tailscale_oauth_client = false
+# tailscale_tailnet = "-"

@@ -1,0 +1,19 @@
+// Tailscale policy for homelab-forge mesh admin (#119 / ADR-018).
+// HuJSON: comments preserved. MERGE with any existing dashboard rules after
+// import — terraform apply replaces the whole policy file.
+//
+// Do not enable Funnel nodeAttrs for tag:k8s / tag:homelab-admin.
+{
+  "tagOwners": {
+    "tag:k8s-operator": ["autogroup:admin"],
+    "tag:k8s": ["tag:k8s-operator"],
+    "tag:homelab-admin": ["tag:k8s-operator"]
+  },
+  "grants": [
+    {
+      "src": ["autogroup:admin"],
+      "dst": ["tag:homelab-admin", "tag:k8s"],
+      "ip": ["tcp:443", "tcp:80"]
+    }
+  ]
+}

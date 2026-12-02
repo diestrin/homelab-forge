@@ -78,7 +78,7 @@ listeners or UFW holes, data on the data disk, no paid services.
 4. **Media and data: chart PVCs on `local-path`**, which already lives on the
    data disk (`/media/diestrin/data/forge/k3s/local-path`). Media 50Gi
    (`local-path` does not enforce the size), data 1Gi (Celery beat schedule only).
-5. **One hostname everywhere: `obico.localpower.diegobarahona.com`.** Public DNS
+5. **One hostname everywhere: `obico.diegobarahona.com`.** Public DNS
    points it at the WAN address (HTTP-01 via Traefik, ADR-003). Printers, the
    browser and the mobile app all use this one URL. Obico stores a single Django
    Site domain and embeds it in timelapse and notification links, so a second
@@ -137,7 +137,7 @@ Values sketch (renders and passes `kubeconform -strict` against the chart at
 obico:
   siteUsesHttps: true
   csrfTrustedOrigins:
-    - https://obico.localpower.diegobarahona.com
+    - https://obico.diegobarahona.com
   existingSecret: obico-secrets
   extraEnv:
     ACCOUNT_ALLOW_SIGN_UP: "False"
@@ -162,7 +162,7 @@ cannot merge before the seeded admin is gone.
 
 ### 0. Operator prep (no PR)
 
-- Public DNS: `obico.localpower.diegobarahona.com` → the same DDNS target as the
+- Public DNS: `obico.diegobarahona.com` → the same DDNS target as the
   other forge names. Home devices reach it through the router's hairpin NAT
   for now; a LAN DNS override for the same name is #77.
 - Vault (after unseal). The DB password is hex so it is URL-safe in `DATABASE_URL`:
@@ -196,7 +196,7 @@ Then, over `kubectl -n obico port-forward svc/obico-web 3334`:
 
 - log in as `root@example.com`, create a personal superuser, and delete or
   deactivate the seeded account
-- set the Django Site domain to `obico.localpower.diegobarahona.com` (no scheme)
+- set the Django Site domain to `obico.diegobarahona.com` (no scheme)
 - confirm the admin loads through port-forward with the IP whitelist on
 
 ### 2. PR B: public endpoint (risk: high, public Ingress)
@@ -215,7 +215,7 @@ Traefik.
 
 - Create the household account in Django admin (over port-forward).
 - On each printer host, install `moonraker-obico` with server
-  `https://obico.localpower.diegobarahona.com`, then link it to the household
+  `https://obico.diegobarahona.com`, then link it to the household
   account with the 6-digit code.
 - Add an Apprise ntfy URL in Obico notification settings and send a test.
 - In the Obico mobile app, tap the wrench on the login screen and set the
@@ -227,7 +227,7 @@ Traefik.
 ### Later (separate issues, each re-reviewed)
 
 - **Printer UI tunnel** in subdomain mode: wildcard DNS
-  `*.tunnels.obico.localpower.diegobarahona.com`, a DNS-01 `ClusterIssuer` (DNS
+  `*.tunnels.obico.diegobarahona.com`, a DNS-01 `ClusterIssuer` (DNS
   API token in Vault), and a Traefik `HostRegexp` route. Port mode is rejected:
   it needs one public port per printer.
 - **TURN** for remote live video, only if step 3 shows it is needed. Requires

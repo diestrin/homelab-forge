@@ -11,7 +11,7 @@
 #     -backend-config="bucket=forge-terraform" \
 #     -backend-config="key=edge/terraform.tfstate" \
 #     -backend-config="region=garage" \
-#     -backend-config="endpoint=https://s3.localpower.diegobarahona.com" \
+#     -backend-config="endpoint=https://s3.diegobarahona.com" \
 #     -backend-config="skip_credentials_validation=true" \
 #     -backend-config="skip_requesting_account_id=true" \
 #     -backend-config="skip_metadata_api_check=true" \

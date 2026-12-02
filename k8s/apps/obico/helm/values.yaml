@@ -12,7 +12,7 @@ image:
 obico:
   siteUsesHttps: true
   csrfTrustedOrigins:
-    - https://obico.localpower.diegobarahona.com
+    - https://obico.diegobarahona.com
   # DJANGO_SECRET_KEY comes from ExternalSecret obico-secrets. Never let the
   # chart generate it: Argo renders with `helm template`, which would rotate
   # the key on every sync.

@@ -42,13 +42,16 @@ variable "public_hostnames" {
     only. Multi-level wildcards need Advanced Certificate Manager. Manage each
     family/demo hostname explicitly instead.
   EOT
+  # Single-label under the apex so Universal SSL (*.diegobarahona.com) covers
+  # edge TLS. Do not put multi-label *.localpower… names here.
   default = [
     "localpower.diegobarahona.com",
-    "media.localpower.diegobarahona.com",
-    "requests.localpower.diegobarahona.com",
-    "obico.localpower.diegobarahona.com",
-    "gbrain.localpower.diegobarahona.com",
-    "s3.localpower.diegobarahona.com",
+    "media.diegobarahona.com",
+    "requests.diegobarahona.com",
+    "obico.diegobarahona.com",
+    "gbrain.diegobarahona.com",
+    "s3.diegobarahona.com",
+    "s3-lan.diegobarahona.com",
   ]
 }
 

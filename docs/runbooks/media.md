@@ -11,8 +11,8 @@ Do not `kubectl apply` these manifests.
 
 | Service | How to reach it |
 | --- | --- |
-| Jellyfin (public) | `https://media.localpower.diegobarahona.com` |
-| Seerr (public) | `https://requests.localpower.diegobarahona.com` |
+| Jellyfin (public) | `https://media.diegobarahona.com` |
+| Seerr (public) | `https://requests.diegobarahona.com` |
 | Radarr (Tailscale) | `https://radarr.<tailnet>.ts.net` |
 | Sonarr (Tailscale) | `https://sonarr.<tailnet>.ts.net` |
 | Prowlarr (Tailscale) | `https://prowlarr.<tailnet>.ts.net` |
@@ -32,8 +32,8 @@ kubectl -n media port-forward svc/qbittorrent 8080:8080
 
 FlareSolverr stays ClusterIP (Prowlarr in-cluster only).
 
-DNS: `media.localpower.diegobarahona.com` and
-`requests.localpower.diegobarahona.com` follow the public path (No-IP / Cloudflare
+DNS: `media.diegobarahona.com` and
+`requests.diegobarahona.com` follow the public path (No-IP / Cloudflare
 Tunnel #118). A Traefik **DEFAULT CERT** (browser “invalid SSL”) means the
 Let’s Encrypt HTTP-01 challenge has not finished — see Troubleshooting.
 
@@ -105,7 +105,7 @@ values into git).
 ```bash
 kubectl -n forge-system get application media   # Synced / Healthy
 kubectl -n media get pods,certificate           # 6/6 Running; jellyfin-tls Ready
-curl -fsSI https://media.localpower.diegobarahona.com | head -5
+curl -fsSI https://media.diegobarahona.com | head -5
 ```
 
 If the certificate subject is `CN = TRAEFIK DEFAULT CERT`, wait or see
@@ -113,7 +113,7 @@ Troubleshooting. Reload the browser after it becomes Let’s Encrypt.
 
 ### 1. Jellyfin wizard (you are on Libraries)
 
-Still in `https://media.localpower.diegobarahona.com/web/#/wizard/library`:
+Still in `https://media.diegobarahona.com/web/#/wizard/library`:
 
 1. **Add media library → Movies.** Folder **`/data/media/movies`**. Leave
    English (or your metadata language). Next.
@@ -129,7 +129,7 @@ Then in the dashboard (gear):
 1. **Playback → Transcoding** (or **Playback**): hardware acceleration
    **Intel QuickSync (QSV)**. Enable hardware encoding if shown.
 2. **Networking:** published server URL
-   `https://media.localpower.diegobarahona.com` (also set via
+   `https://media.diegobarahona.com` (also set via
    `JELLYFIN_PublishedServerUrl`).
 3. **API Keys:** create one named `jellyseerr`. Copy it, then run
    `vault kv patch secret/forge/media jellyfin_api_key='paste-here'`.
@@ -220,7 +220,7 @@ client qBittorrent with category `tv`. API key = Vault `sonarr_api_key`.
 
 ### 6. Seerr (family requests)
 
-Open `https://requests.localpower.diegobarahona.com`.
+Open `https://requests.diegobarahona.com`.
 
 The on-disk config directory is still `config/jellyseerr`. Seerr migrates
 those files on first boot. Do not rename that directory.
@@ -229,7 +229,7 @@ those files on first boot. Do not rename that directory.
    hostname). API key = Vault `jellyfin_api_key`.
 2. Sign in with your Jellyfin admin (or a dedicated request-admin user).
 3. In Seerr settings, set the application URL to
-   `https://requests.localpower.diegobarahona.com` so invite links use HTTPS.
+   `https://requests.diegobarahona.com` so invite links use HTTPS.
 4. Add **Radarr:** `http://radarr:7878` + `radarr_api_key`. Default root
    folder `/data/media/movies`, 1080p quality profile.
 5. Add **Sonarr:** `http://sonarr:8989` + `sonarr_api_key`. Root
@@ -243,7 +243,7 @@ Radarr, Sonarr, Prowlarr, and qBittorrent stay on port-forward.
 ### 7. Playback smoke test
 
 On a phone or PC, add the server
-`https://media.localpower.diegobarahona.com`. Play something that needs a
+`https://media.diegobarahona.com`. Play something that needs a
 transcode; Dashboard should show **QSV**. Chromecast: Cast from the Android
 app, or install Jellyfin on Google TV / Android TV and use that app instead
 of Cast.
@@ -284,8 +284,8 @@ Expect that noise after qBittorrent starts; it is not a new host listener.
 | Arr pods `CreateContainerConfigError` | Vault `secret/forge/media` missing fields; ESO `media-secrets` |
 | Prowlarr/Radarr/Sonarr CrashLoop / probe 400 | Servarr host filtering rejects kubelet’s pod-IP Host header. Probes must send `Host: localhost` |
 | Traefik DEFAULT CERT / invalid SSL | Let’s Encrypt still pending. `kubectl -n media get challenge,certificate`. HTTP-01 **502** means Traefik cannot reach the ACME solver (NetworkPolicy `allow-acme-http01-from-ingress`) |
-| Jellyfin cert `False` | DNS for `media.localpower.diegobarahona.com`; HTTP-01 on 80 |
-| Seerr cert `False` | DNS for `requests.localpower.diegobarahona.com`; NetworkPolicy `allow-seerr-from-ingress`. The TLS secret is still named `jellyseerr-tls` |
+| Jellyfin cert `False` | DNS for `media.diegobarahona.com`; HTTP-01 on 80 |
+| Seerr cert `False` | DNS for `requests.diegobarahona.com`; NetworkPolicy `allow-seerr-from-ingress`. The TLS secret is still named `jellyseerr-tls` |
 | Duplicate disk use after import | Paths differ across pods; must all be `/data` on one hostPath |
 | Software transcode | `/dev/dri` mount, supplemental groups 44/993, QSV enabled in Dashboard |
 | Indexer works in Prowlarr but not Radarr | Prowlarr app sync; NetworkPolicy egress 80/443 |

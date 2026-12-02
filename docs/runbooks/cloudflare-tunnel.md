@@ -37,11 +37,11 @@ cert needs Advanced Certificate Manager.
 | Hostname | App |
 | --- | --- |
 | `localpower.diegobarahona.com` | forge-site (canary first) |
-| `media.localpower.diegobarahona.com` | Jellyfin |
-| `requests.localpower.diegobarahona.com` | Seerr |
-| `obico.localpower.diegobarahona.com` | Obico (non-admin; Traefik middleware still denies `/admin`) |
-| `gbrain.localpower.diegobarahona.com` | gbrain |
-| `s3.localpower.diegobarahona.com` | Garage public API |
+| `media.diegobarahona.com` | Jellyfin |
+| `requests.diegobarahona.com` | Seerr |
+| `obico.diegobarahona.com` | Obico (non-admin; Traefik middleware still denies `/admin`) |
+| `gbrain.diegobarahona.com` | gbrain |
+| `s3.diegobarahona.com` | Garage public API |
 
 PR previews (`pr-<n>.localpower…`): follow-up (ACM, Total TLS checks, or
 single-label names) — see [forge-site-preview.md](./forge-site-preview.md). Do

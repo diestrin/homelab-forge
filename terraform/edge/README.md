@@ -10,30 +10,26 @@ Related: [ADR-019](../../docs/decisions/ADR-019-terraform-edge.md),
 [tailscale-admin-apps.md](../../docs/runbooks/tailscale-admin-apps.md),
 [vault.md](../../docs/runbooks/vault.md).
 
-## Why explicit hostnames (not `*.localpower`)
+## Why single-label hostnames
 
 Cloudflare **Universal SSL** (Free) covers the zone apex and **one** DNS label
-(`diegobarahona.com`, `*.diegobarahona.com`). A multi-level wildcard such as
-`*.localpower.diegobarahona.com` needs **Advanced Certificate Manager**.
-
-This module therefore manages **explicit** public names only:
+(`diegobarahona.com`, `*.diegobarahona.com`). Multi-label names such as
+`media.localpower.diegobarahona.com` fail TLS at the edge without Total TLS /
+ACM. Public apps therefore use **single-label** names:
 
 | Hostname | App |
 | --- | --- |
 | `localpower.diegobarahona.com` | forge-site |
-| `media.localpower.diegobarahona.com` | Jellyfin |
-| `requests.localpower.diegobarahona.com` | Seerr |
-| `obico.localpower.diegobarahona.com` | Obico (non-admin) |
-| `gbrain.localpower.diegobarahona.com` | gbrain |
-| `s3.localpower.diegobarahona.com` | Garage |
+| `media.diegobarahona.com` | Jellyfin |
+| `requests.diegobarahona.com` | Seerr |
+| `obico.diegobarahona.com` | Obico (non-admin) |
+| `gbrain.diegobarahona.com` | gbrain |
+| `s3.diegobarahona.com` | Garage (public) |
+| `s3-lan.diegobarahona.com` | Garage (LAN-oriented) |
 
-**Multi-label TLS caveat:** creating an explicit proxied CNAME is **not** enough
-under Universal SSL alone. `media.localpower…` still fails TLS handshake until
-**Total TLS** / Advanced Certificate Manager covers the name (or you rename to a
-single-label host such as `media-localpower.diegobarahona.com`).
-
-PR previews (`pr-<n>.localpower…`) need the same ACM/Total TLS or single-label
-scheme. See [forge-site-preview.md](../../docs/runbooks/forge-site-preview.md).
+PR previews use `pr-<n>.diegobarahona.com` (also single-label). See
+[forge-site-preview.md](../../docs/runbooks/forge-site-preview.md). Do not
+reintroduce `*.localpower…` multi-label public names without ACM.
 
 Do **not** publish Arr, Grafana, Vault, or Argo on this tunnel.
 
@@ -127,27 +123,16 @@ Zone Resources include for `diegobarahona.com`, then
 **skips** `GET /zones/.../dns_records` so a Zone-DNS 403 does not block
 importing records you already know (e.g. `localpower`).
 
-### Wildcard vs explicit hostnames
+### DNS inventory (single-label cutover)
 
-Applied on localpower **2026-12-02** (`terraform apply` on this root):
+| Name | In Terraform? |
+| --- | --- |
+| `localpower.diegobarahona.com` | Yes (keep) |
+| `media` / `requests` / `obico` / `gbrain` / `s3` / `s3-lan`.diegobarahona.com | Yes |
+| Legacy `*.localpower…` multi-label CNAMEs | Destroyed on cutover apply |
+| `*.localpower.diegobarahona.com` wildcard | **No** — delete manually when unused |
 
-| Name | Record id | In Terraform? |
-| --- | --- | --- |
-| `localpower.diegobarahona.com` | `c3282cbef275bddf02a1cdb16dc70d1b` | Yes (imported) |
-| `media.localpower.diegobarahona.com` | `6d4976a3050acbf06acfa2df0d7c9b4c` | Yes (created) |
-| `requests.localpower.diegobarahona.com` | `fd149ee3e4986692a0944b9764b13732` | Yes (created) |
-| `obico.localpower.diegobarahona.com` | `533ff54524994be5f60fc79caf9de0ed` | Yes (created) |
-| `gbrain.localpower.diegobarahona.com` | `0464457b1cd01034d237d1bdccb70742` | Yes (created) |
-| `s3.localpower.diegobarahona.com` | `322f0eab8ed90f3484f41cbaeb79c155` | Yes (created) |
-| `*.localpower.diegobarahona.com` | `b618ace0942788d021e54ea642db6b7e` | **No** — leave until ACM / preview naming decision |
-
-Tunnel public hostnames now route all six explicit names → Traefik `:80` (catch-all
-`http_status:404`). Post-apply `terraform plan` is clean.
-
-**`media.localpower…` still unreachable over HTTPS:** DNS + tunnel route are fixed;
-TLS is not. Universal SSL does not cover multi-label names — `curl` still gets
-`sslv3 alert handshake failure` (even with `-k`, because no cert is offered).
-Diego next: enable **Total TLS** / ACM, or rename to single-label hosts.
+Tunnel routes the managed hostnames → Traefik `:80` (catch-all `http_status:404`).
 
 ### Tailscale OAuth scopes (ACL / policy file)
 

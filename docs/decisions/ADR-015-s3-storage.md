@@ -26,8 +26,8 @@ no new host listeners, no UFW changes.
    links onto one host. Garage accepts path-style SigV4 on whatever `Host`
    reached it, so two ingress hostnames are both valid endpoints.
 2. **URLs.**
-   - Public: `https://s3.localpower.diegobarahona.com`
-   - LAN: `https://s3.lan.localpower.diegobarahona.com`
+   - Public: `https://s3.diegobarahona.com`
+   - LAN: `https://s3-lan.diegobarahona.com`
    - In-cluster (not a third public name): `http://garage.storage.svc:3900`
    Path-style only. No vhost `root_domain`, so no wildcard DNS or certificate.
 3. **GitOps.** Manifests under `k8s/apps/storage/`. Merge to `main` → Argo CD
@@ -41,7 +41,7 @@ no new host listeners, no UFW changes.
    in that same Vault path. Nothing is anonymous by default.
 6. **LAN DNS.** Public DNS for both names points at the home WAN address so
    HTTP-01 can issue certificates. The LAN resolver additionally maps only
-   `s3.lan.localpower.diegobarahona.com` to the forge host. The LAN address
+   `s3-lan.diegobarahona.com` to the forge host. The LAN address
    stays out of git.
 
 ## Consequences

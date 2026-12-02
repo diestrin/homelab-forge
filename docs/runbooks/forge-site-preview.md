@@ -9,7 +9,7 @@ Ephemeral HTTPS previews for `apps/forge-site` in local k3s. **Outside Argo CD**
 GitHub PR event
   → hosted runner: build + push ghcr.io/.../forge-site:pr-<n>-<sha>
   → in-cluster runner (forge-ci): kubectl apply k8s/preview/forge-site templates
-  → Traefik + cert-manager: https://pr-<n>.localpower.diegobarahona.com
+  → Traefik + cert-manager: https://pr-<n>.diegobarahona.com
 ```
 
 Cleanup: PR closed, branch deleted, or manual workflow → delete `forge-preview-<n>` namespace.
@@ -18,21 +18,13 @@ Cleanup: PR closed, branch deleted, or manual workflow → delete `forge-preview
 
 ### 1. Preview DNS / TLS
 
-`pr-<n>.localpower.diegobarahona.com` is a **multi-level** name.
-[`terraform/edge`](../../terraform/edge/) intentionally manages **explicit**
-family hostnames only: Cloudflare Universal SSL covers one label under the
-zone; a `*.localpower…` wildcard cert needs Advanced Certificate Manager
-([ADR-019](../decisions/ADR-019-terraform-edge.md)).
+`pr-<n>.diegobarahona.com` is a **single-label** name under Universal SSL
+(`*.diegobarahona.com`). Add each preview hostname (or automate) as a proxied
+CNAME → tunnel via [`terraform/edge`](../../terraform/edge/) / Cloudflare,
+matching family apps ([ADR-019](../decisions/ADR-019-terraform-edge.md)).
 
-Options for previews:
-
-- **ACM / Total TLS:** add a tunnel public hostname + proxied DNS for
-  `*.localpower.diegobarahona.com` outside Universal-SSL-only assumptions (see
-  [`cloudflare-tunnel.md`](./cloudflare-tunnel.md)).
-- **Single-label rename:** e.g. `pr-<n>-localpower.diegobarahona.com` (fits
-  `*.diegobarahona.com`) — requires preview Ingress/workflow changes.
-- **Dual-path / rollback:** No-IP/router path in
-  [`network-exposure.md`](./network-exposure.md).
+Avoid a zone-wide `*.diegobarahona.com` DNS wildcard on this personal brand
+domain — prefer explicit preview records.
 
 ### 2. Vault CI credentials (optional SoR)
 
@@ -98,7 +90,7 @@ GitHub → Actions → **forge-site preview (manual)** → Run workflow:
 ```bash
 kubectl get ns -l forge.homelab/preview=true
 kubectl -n forge-preview-<n> get deploy,ingress
-curl -sS "https://pr-<n>.localpower.diegobarahona.com/api/v1/health"
+curl -sS "https://pr-<n>.diegobarahona.com/api/v1/health"
 ```
 
 After PR close + cleanup:

@@ -1,5 +1,5 @@
-# Family request UI (ADR-014). Public hostname stays
-# requests.localpower.diegobarahona.com. Config directory stays
+# Family request UI (ADR-014). Public hostname:
+# requests.diegobarahona.com (single-label / Universal SSL). Config directory stays
 # config/jellyseerr so the first Seerr boot migrates the Jellyseerr files.
 apiVersion: apps/v1
 kind: Deployment

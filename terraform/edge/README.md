@@ -141,6 +141,19 @@ one-label limit). Until explicit records exist, those names resolve via the live
 wildcard. After apply creates explicit CNAMEs, you can leave or later delete the
 wildcard outside this module.
 
+**Why `media.localpower…` fails today (2026-12-02):** DNS resolves (wildcard →
+Cloudflare), Jellyfin Ingress exists, cloudflared is healthy, but:
+
+1. **TLS:** Universal SSL covers `diegobarahona.com` / `*.diegobarahona.com` only.
+   `media.localpower.diegobarahona.com` is two labels under the zone → browsers get
+   `sslv3 alert handshake failure`. Fix: enable **Total TLS** / Advanced Certificate
+   Manager for multi-level names, or rename to a single-label host
+   (`media-localpower.diegobarahona.com`).
+2. **Tunnel routes:** live tunnel public hostnames only list
+   `localpower.diegobarahona.com` → Traefik; catch-all is `http_status:404`. So even
+   with a valid cert, media would 404 until tunnel config adds an explicit hostname
+   (this root’s planned update).
+
 ### Tailscale OAuth scopes (ACL / policy file)
 
 `tailscale_acl` reads and writes the **entire** tailnet policy file. The k8s

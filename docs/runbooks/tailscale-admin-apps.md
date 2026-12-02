@@ -63,10 +63,11 @@ block in [Tailscale Access controls](https://login.tailscale.com/admin/acls)
 Tighten `src` later to specific devices or a `tag:family-ops` if needed.
 Do **not** add Funnel `nodeAttrs` for `tag:k8s` / `tag:homelab-admin`.
 
-Terraform's Tailscale provider needs policy/ACL scopes on the OAuth client (or
-an API key). The k8s operator client scopes (`devices:core`, `auth_keys`,
-`services`) alone cannot import/apply ACLs — extend scopes or use a separate
-TF credential in Vault.
+Terraform ACL import/apply needs Trust credential **Policy file → Write**
+(`policy_file`) plus companions `devices:core:read` and
+`devices:posture_attributes` (see [`terraform/edge/README.md`](../../terraform/edge/README.md)).
+The k8s operator scopes (`devices:core`, `auth_keys`, `services`) alone cannot
+import/apply ACLs — prefer a separate TF OAuth client in Vault.
 
 ### 2. OAuth client
 

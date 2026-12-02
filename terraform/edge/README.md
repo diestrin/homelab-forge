@@ -55,12 +55,15 @@ Do **not** publish Arr, Grafana, Vault, or Argo on this tunnel.
 | (k8s only) | `secret/forge/cloudflare` → `tunnel_token` | `cloudflared` ExternalSecret |
 | `TAILSCALE_OAUTH_CLIENT_ID` / `_SECRET` | `secret/forge/tailscale` → `oauth_client_id` / `oauth_client_secret` | Terraform Tailscale provider (+ k8s operator) |
 
+Create the Cloudflare API token **before** storing it (exact dashboard permissions below).
+Then:
+
 ```bash
 kubectl -n forge-system port-forward svc/vault 8200:8200 &
 export VAULT_ADDR=http://127.0.0.1:8200
 export VAULT_TOKEN="$(cat /media/diestrin/data/secrets/vault/root.token)"
 
-# One-time: add API token beside existing tunnel_token
+# One-time: add API token beside existing tunnel_token (never commit the value)
 vault kv patch secret/forge/cloudflare api_token='…'
 
 cd terraform/edge
@@ -69,6 +72,67 @@ source ./scripts/vault-env.sh
 terraform init
 ./scripts/import.sh
 ```
+
+### Cloudflare API token permissions (create this first)
+
+Resources this root manages: `cloudflare_zero_trust_tunnel_cloudflared`,
+`cloudflare_zero_trust_tunnel_cloudflared_config`, `cloudflare_dns_record`.
+It does **not** manage Zone Settings, SSL/TLS packs, Access apps, or WAF.
+
+In the Cloudflare dashboard → **My Profile** → **API Tokens** →
+**Create Token** → **Create Custom Token**:
+
+| Permission row (dashboard) | Access | Why |
+| --- | --- | --- |
+| **Account** → **Cloudflare Tunnel** | **Edit** | Import/update tunnel `cff7eb98-…` + public hostname config |
+| **Zone** → **DNS** | **Edit** | Import/update proxied CNAMEs for explicit public hostnames |
+
+**Resource scoping (least privilege):**
+
+| Resource filter | Value |
+| --- | --- |
+| **Account Resources** | Include → the account that owns the tunnel (account id `884d9115d0b7a1175c0712d86f23ec37`) |
+| **Zone Resources** | Include → **Specific zone** → `diegobarahona.com` (do not use “All zones”) |
+
+Optional (not required for this stack): **Zone** → **Zone** → **Read** if you want
+to resolve the zone id via API instead of copying it from the zone Overview page.
+
+Do **not** grant Account **Zero Trust Edit**, Access apps, Workers, or Billing —
+unused here and broader than needed. Permission group names in the API catalog
+are `Cloudflare Tunnel Edit` and `DNS Write`; the custom-token UI labels them
+**Edit** under Cloudflare Tunnel / DNS (same grants Cloudflare documents for
+Tunnel + DNS automation).
+
+Token name suggestion: `homelab-forge-terraform-edge`. Store only in Vault as
+`api_token` next to `tunnel_token`.
+
+### Tailscale OAuth scopes (ACL / policy file)
+
+`tailscale_acl` reads and writes the **entire** tailnet policy file. The k8s
+operator client in Vault today typically has only:
+
+| Dashboard operation | Scope ID | Enough for `terraform/edge` ACL? |
+| --- | --- | --- |
+| Devices Core → Write | `devices:core` | No (operator only) |
+| Auth Keys → Write | `auth_keys` | No |
+| Services → Write | `services` | No |
+
+**Required for ACL import/apply** ([trust credentials scopes](https://tailscale.com/kb/1623/trust-credentials)):
+
+| Dashboard operation | Scope ID | Notes |
+| --- | --- | --- |
+| **Policy file** → **Write** | `policy_file` | Read + validate + modify ACL; includes `policy_file:read` |
+| **Devices Core** → **Read** (min) | `devices:core:read` | Required companion when using `policy_file` |
+| **Devices Posture Attributes** → **Write** (or Read if only importing) | `devices:posture_attributes` / `devices:posture_attributes:read` | Required companion per Tailscale docs |
+
+Legacy scope name `acl` / `acl:read` is equivalent on older credentials; prefer
+`policy_file` on new trust credentials.
+
+**Recommended:** create a **separate** OAuth client for Terraform (e.g.
+`homelab-forge-terraform-edge`) with `policy_file` + companions above, store it
+in Vault under a TF-specific path or carefully extend `secret/forge/tailscale`
+without breaking the k8s operator client (`tag:k8s-operator` +
+`devices:core` / `auth_keys` / `services`). Do not enable Funnel-related scopes.
 
 ## State backend
 
@@ -107,8 +171,8 @@ terraform import tailscale_acl.tailnet acl
 
 | Provider | Vault today | Import runnable? |
 | --- | --- | --- |
-| Cloudflare | `tunnel_token` only — **no** `api_token` | **No** — Diego must add `api_token` |
-| Tailscale | OAuth id/secret present; scopes `devices:core auth_keys services` | **ACL no** — needs policy/ACL scopes |
+| Cloudflare | `tunnel_token` only — **no** `api_token` | **No** — mint token with permissions above, then patch Vault |
+| Tailscale | OAuth id/secret present; scopes `devices:core auth_keys services` | **ACL no** — needs `policy_file` (+ companions) above |
 
 Until those exist, stop after committing this tree; do not guess tokens.
 

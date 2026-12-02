@@ -87,7 +87,10 @@ export VAULT_TOKEN="$(cat /media/diestrin/data/secrets/vault/root.token)"
 # Paste the token interactively; do not put it in shell history files or git.
 vault kv put secret/forge/cloudflare tunnel_token='PASTE_TOKEN_HERE'
 
-# Terraform provider token (Zone DNS Edit + Tunnel Edit). Keep tunnel_token.
+# Terraform provider token — create Custom Token FIRST with exactly:
+#   Account → Cloudflare Tunnel → Edit  (account that owns the tunnel)
+#   Zone    → DNS               → Edit  (specific zone: diegobarahona.com)
+# See terraform/edge/README.md for the full permission table. Keep tunnel_token.
 vault kv patch secret/forge/cloudflare api_token='PASTE_API_TOKEN_HERE'
 ```
 

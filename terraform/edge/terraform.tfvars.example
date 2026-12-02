@@ -1,5 +1,8 @@
 # Copy to terraform.tfvars (gitignored) or pass -var / TF_VAR_*.
 # Never put API tokens in this file — use env / scripts/vault-env.sh.
+# Cloudflare token permissions (Create Custom Token): see README.md
+#   Account → Cloudflare Tunnel → Edit; Zone → DNS → Edit (diegobarahona.com only).
+# Tailscale ACL OAuth: policy_file (+ devices:core:read, devices:posture_attributes).
 
 cloudflare_account_id = "884d9115d0b7a1175c0712d86f23ec37"
 cloudflare_zone_id    = "REPLACE_WITH_ZONE_ID" # dashboard → diegobarahona.com Overview

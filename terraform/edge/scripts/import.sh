@@ -37,18 +37,26 @@ if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
   cat >&2 <<'EOF'
 CLOUDFLARE_API_TOKEN is not set.
 
-Diego / operator steps:
-  1. Cloudflare dashboard → My Profile → API Tokens → Create Token
-     Permissions: Zone.DNS Edit (zone diegobarahona.com),
-     Account.Cloudflare Tunnel Edit (or Cloudflare One / Zero Trust tunnel edit).
-  2. Store in Vault (keep existing tunnel_token):
-       vault kv patch secret/forge/cloudflare api_token='…'
-  3. On localpower:
-       kubectl -n forge-system port-forward svc/vault 8200:8200 &
-       export VAULT_ADDR=http://127.0.0.1:8200
-       export VAULT_TOKEN="$(cat /media/diestrin/data/secrets/vault/root.token)"
-       cd terraform/edge && source ./scripts/vault-env.sh
-  4. Re-run this script.
+Create a Custom API Token BEFORE storing it (full table: terraform/edge/README.md):
+
+  Cloudflare dashboard → My Profile → API Tokens → Create Token → Create Custom Token
+
+  Permissions (exact dashboard rows):
+    Account | Cloudflare Tunnel | Edit
+    Zone    | DNS               | Edit
+
+  Resource filters:
+    Account Resources → Include → account that owns tunnel 884d9115… / homelab
+    Zone Resources    → Include → Specific zone → diegobarahona.com
+
+  Not required for this stack: Zero Trust Edit, Access apps, Zone Settings, Workers.
+
+  1. vault kv patch secret/forge/cloudflare api_token='…'   # keep tunnel_token
+  2. kubectl -n forge-system port-forward svc/vault 8200:8200 &
+     export VAULT_ADDR=http://127.0.0.1:8200
+     export VAULT_TOKEN="$(cat /media/diestrin/data/secrets/vault/root.token)"
+     cd terraform/edge && source ./scripts/vault-env.sh
+  3. Re-run this script.
 
 Without the API token, Cloudflare import cannot run. Stop here.
 EOF
@@ -136,14 +144,17 @@ CODE="$(curl -s -o /tmp/ts-acl.json -w '%{http_code}' -H "Authorization: Bearer 
 if [[ "${CODE}" != "200" ]]; then
   cat >&2 <<EOF
 Tailscale ACL API returned HTTP ${CODE}.
-Current OAuth client likely lacks policy/ACL scopes (devices:core auth_keys services only).
+Operator OAuth is usually devices:core + auth_keys + services — that is NOT enough.
 
-Diego / operator:
-  1. Tailscale admin → Trust credentials → edit OAuth client (or create a TF-specific one)
-  2. Add ACL / policy scopes sufficient to read+write the tailnet policy file
-  3. If you create a new client for Terraform only, store it in Vault under a
-     distinct path or rotate secret/forge/tailscale carefully (k8s operator uses it)
-  4. source ./scripts/vault-env.sh && re-run ./scripts/import.sh
+Add these Trust credential scopes (dashboard → Write where noted; see README):
+  Policy file                  → Write   (scope id: policy_file)
+  Devices Core                → Read    (scope id: devices:core:read)   # companion
+  Devices Posture Attributes  → Write   (scope id: devices:posture_attributes)  # companion
+  # Import-only alternative: policy_file:read + devices:core:read + devices:posture_attributes:read
+
+Prefer a separate OAuth client for Terraform so the k8s operator client stays least-privilege.
+Then store credentials in Vault and:
+  source ./scripts/vault-env.sh && re-run ./scripts/import.sh
 
 Classic import once scopes work:
   terraform import tailscale_acl.tailnet acl

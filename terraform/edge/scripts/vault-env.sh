@@ -26,9 +26,10 @@ if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
     export CLOUDFLARE_API_TOKEN="${cloudflare_token}"
     echo "CLOUDFLARE_API_TOKEN: loaded from ${CF_PATH} (api_token)" >&2
   else
-    echo "CLOUDFLARE_API_TOKEN: missing — store with:" >&2
-    echo "  vault kv patch ${CF_PATH} api_token='…'" >&2
-    echo "  # Token needs Zone DNS Edit + Account Cloudflare Tunnel Edit (Zero Trust)." >&2
+    echo "CLOUDFLARE_API_TOKEN: missing — create a Custom API Token first (see README):" >&2
+    echo "  Account → Cloudflare Tunnel → Edit (account that owns the tunnel)" >&2
+    echo "  Zone → DNS → Edit (specific zone: diegobarahona.com only)" >&2
+    echo "  Then: vault kv patch ${CF_PATH} api_token='…'  # keep tunnel_token" >&2
   fi
 else
   echo "CLOUDFLARE_API_TOKEN: already set in environment" >&2
@@ -60,8 +61,9 @@ if [[ -z "${TAILSCALE_OAUTH_CLIENT_SECRET:-}" ]]; then
   fi
 fi
 
-echo "Note: current Tailscale OAuth scopes are typically devices:core auth_keys services." >&2
-echo "ACL import/apply needs policy file scopes — extend the OAuth client or use an API key." >&2
+echo "Tailscale ACL needs OAuth scope policy_file (Write) plus companions" >&2
+echo "  devices:core:read and devices:posture_attributes (see README)." >&2
+echo "Operator client scopes devices:core auth_keys services alone are not enough." >&2
 
 if [[ -n "${EDGE_ENV_FILE:-}" ]]; then
   umask 077

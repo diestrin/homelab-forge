@@ -120,6 +120,26 @@ Zone Resources include for `diegobarahona.com`, then
 `vault kv patch secret/forge/cloudflare api_token='…'` and re-`source`
 `vault-env.sh`. Do not paste token values into git or chat.
 
+**Workaround:** put known DNS record IDs in `terraform.tfvars` `dns_record_ids`
+(see `terraform.tfvars.example`). When that map is non-empty, `import.sh`
+**skips** `GET /zones/.../dns_records` so a Zone-DNS 403 does not block
+importing records you already know (e.g. `localpower`).
+
+### Wildcard vs explicit hostnames
+
+Live DNS currently has:
+
+| Name | Record id | In Terraform? |
+| --- | --- | --- |
+| `localpower.diegobarahona.com` | `c3282cbef275bddf02a1cdb16dc70d1b` | Yes — import |
+| `*.localpower.diegobarahona.com` | `b618ace0942788d021e54ea642db6b7e` | **No** — leave in CF until ACM / preview naming decision |
+| `media` / `requests` / `obico` / `gbrain` / `s3`.localpower… | *(none yet)* | Apply will **create** explicit CNAMEs once Zone DNS Edit works; do not invent import IDs |
+
+This root intentionally does **not** manage the multi-level wildcard (Universal SSL
+one-label limit). Until explicit records exist, those names resolve via the live
+wildcard. After apply creates explicit CNAMEs, you can leave or later delete the
+wildcard outside this module.
+
 ### Tailscale OAuth scopes (ACL / policy file)
 
 `tailscale_acl` reads and writes the **entire** tailnet policy file. The k8s
@@ -163,11 +183,12 @@ Known IDs (already created):
 | --- | --- |
 | Tunnel | `884d9115d0b7a1175c0712d86f23ec37/cff7eb98-4b08-439b-80ae-84315c4f1676` |
 | Tunnel config | same `account_id/tunnel_id` |
-| DNS records | `zone_id/record_id` (discover with `./scripts/import.sh`) |
+| DNS records | `zone_id/record_id` (from `dns_record_ids` or `./scripts/import.sh`) |
 | Tailscale ACL | `acl` |
 
-`imports.tf` encodes these as import blocks. After filling `dns_record_ids` in
-`terraform.tfvars`, `terraform plan` performs the imports.
+`imports.tf` encodes these as import blocks. Prefill `dns_record_ids` in
+`terraform.tfvars` (localpower id is in the example). Hosts without an id are
+omitted from import and created on apply. `terraform plan` runs the imports.
 
 Classic one-liners (same IDs):
 

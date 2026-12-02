@@ -5,21 +5,30 @@
 # Tailscale ACL OAuth: policy_file (+ devices:core:read, devices:posture_attributes).
 
 cloudflare_account_id = "884d9115d0b7a1175c0712d86f23ec37"
-cloudflare_zone_id    = "REPLACE_WITH_ZONE_ID" # dashboard → diegobarahona.com Overview
+cloudflare_zone_id    = "2adc13655cd74a4af1bd4d8beef34630" # diegobarahona.com Overview
 cloudflare_zone_name  = "diegobarahona.com"
 
 tunnel_id   = "cff7eb98-4b08-439b-80ae-84315c4f1676"
 tunnel_name = "homelab-forge-public"
 
-# After scripts/import.sh discovers record IDs:
-# dns_record_ids = {
-#   "localpower.diegobarahona.com"          = "…"
-#   "media.localpower.diegobarahona.com"     = "…"
-#   "requests.localpower.diegobarahona.com"  = "…"
-#   "obico.localpower.diegobarahona.com"     = "…"
-#   "gbrain.localpower.diegobarahona.com"    = "…"
-#   "s3.localpower.diegobarahona.com"        = "…"
-# }
+# Known DNS record IDs. When non-empty, ./scripts/import.sh skips GET
+# /zones/.../dns_records (avoids 403 if the token lacks Zone DNS Edit).
+# Record IDs are not secrets; tokens still never belong in this file.
+#
+# Live inventory (2026-12-02 via Cloudflare MCP):
+#   localpower.diegobarahona.com          CNAME → tunnel  id c3282cbef275bddf02a1cdb16dc70d1b
+#   *.localpower.diegobarahona.com        CNAME → tunnel  id b618ace0942788d021e54ea642db6b7e
+#     ↑ wildcard exists in DNS but is NOT managed by this Terraform root
+#   media/requests/obico/gbrain/s3.localpower…  — no explicit records yet
+dns_record_ids = {
+  "localpower.diegobarahona.com" = "c3282cbef275bddf02a1cdb16dc70d1b"
+  # Add more only after the explicit CNAME exists (or let apply create them):
+  # "media.localpower.diegobarahona.com"     = "<record_id>"
+  # "requests.localpower.diegobarahona.com"  = "<record_id>"
+  # "obico.localpower.diegobarahona.com"     = "<record_id>"
+  # "gbrain.localpower.diegobarahona.com"    = "<record_id>"
+  # "s3.localpower.diegobarahona.com"        = "<record_id>"
+}
 
 # manage_tailscale_oauth_client = false
 # tailscale_tailnet = "-"

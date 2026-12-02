@@ -82,6 +82,24 @@ HOSTS=(
   s3.localpower.diegobarahona.com
 )
 
+# Parse dns_record_ids from terraform.tfvars when present (HCL map of "host" = "id").
+KNOWN_DNS_IDS="$(
+  python3 - <<'PY'
+import pathlib, re
+p = pathlib.Path("terraform.tfvars")
+if not p.is_file():
+    raise SystemExit(0)
+text = p.read_text()
+m = re.search(r"dns_record_ids\s*=\s*\{([^}]*)\}", text, re.S)
+if not m:
+    raise SystemExit(0)
+body = m.group(1)
+pairs = re.findall(r'"([^"]+)"\s*=\s*"([0-9a-fA-F]+)"', body)
+for host, rid in pairs:
+    print(f"{host}={rid}")
+PY
+)"
+
 echo "== Cloudflare tunnel / config (known IDs) =="
 echo "import tunnel:  ${ACCOUNT_ID}/${TUNNEL_ID}"
 echo "import config:  ${ACCOUNT_ID}/${TUNNEL_ID}"
@@ -91,25 +109,74 @@ if [[ "${LEGACY}" -eq 1 ]]; then
 fi
 
 echo
-echo "== Discovering DNS record IDs in zone ${ZONE_ID} =="
-# Do not use curl -f: we need the JSON error body on 403 (never print the token).
-CF_DNS_BODY="$(mktemp)"
-CF_ZONES_BODY="$(mktemp)"
-trap 'rm -f "${CF_DNS_BODY}" "${CF_ZONES_BODY}"' EXIT
+echo "== DNS record IDs (zone ${ZONE_ID}) =="
+echo "Note: TF manages explicit hostnames only. Live wildcard"
+echo "  *.localpower.diegobarahona.com (id b618ace0942788d021e54ea642db6b7e) is NOT imported."
+echo "  Hosts without an explicit record are skipped for import; apply can create them"
+echo "  once the API token has Zone → DNS → Edit on diegobarahona.com."
 
-CF_DNS_HTTP="$(curl -sS -o "${CF_DNS_BODY}" -w '%{http_code}' \
-  -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
-  -H "Content-Type: application/json" \
-  "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/dns_records?per_page=100" || true)"
+if [[ -n "${KNOWN_DNS_IDS}" ]]; then
+  echo "Using dns_record_ids from terraform.tfvars (skipping Cloudflare DNS list API)."
+  python3 - "${ZONE_ID}" "${LEGACY}" "${KNOWN_DNS_IDS}" "${HOSTS[@]}" <<'PY'
+import sys
+zone_id = sys.argv[1]
+legacy = sys.argv[2] == "1"
+known_blob = sys.argv[3]
+hosts = sys.argv[4:]
+known = {}
+for line in known_blob.splitlines():
+    line = line.strip()
+    if not line or "=" not in line:
+        continue
+    host, rid = line.split("=", 1)
+    known[host] = rid
 
-# Diagnostic: how many zones can this token see? (0 ⇒ Zone Resources filter wrong)
-CF_ZONES_HTTP="$(curl -sS -o "${CF_ZONES_BODY}" -w '%{http_code}' \
-  -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
-  -H "Content-Type: application/json" \
-  "https://api.cloudflare.com/client/v4/zones?per_page=50" || true)"
+print("dns_record_ids = {")
+to_create = []
+for h in hosts:
+    rid = known.get(h)
+    if rid:
+        print(f'  "{h}" = "{rid}",')
+        if legacy:
+            print(
+                f"# terraform import 'cloudflare_dns_record.public[\"{h}\"]' "
+                f"'{zone_id}/{rid}'",
+                file=sys.stderr,
+            )
+    else:
+        to_create.append(h)
+        print(f'  # "{h}" — no explicit record yet; skip import (apply will create)')
+print("}")
+if to_create:
+    print(
+        "Skip import / create on apply (still under live *.localpower wildcard today): "
+        + ", ".join(to_create),
+        file=sys.stderr,
+    )
+print(
+    "Import only hosts listed with IDs above. Do not import the *.localpower wildcard.",
+    file=sys.stderr,
+)
+PY
+else
+  echo "No dns_record_ids in terraform.tfvars — querying Cloudflare DNS list API…"
+  # Do not use curl -f: we need the JSON error body on 403 (never print the token).
+  CF_DNS_BODY="$(mktemp)"
+  CF_ZONES_BODY="$(mktemp)"
+  trap 'rm -f "${CF_DNS_BODY}" "${CF_ZONES_BODY}"' EXIT
 
-python3 - "${CF_DNS_BODY}" "${CF_DNS_HTTP}" "${CF_ZONES_BODY}" "${CF_ZONES_HTTP}" \
-  "${ZONE_ID}" "${LEGACY}" "${HOSTS[@]}" <<'PY'
+  CF_DNS_HTTP="$(curl -sS -o "${CF_DNS_BODY}" -w '%{http_code}' \
+    -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+    -H "Content-Type: application/json" \
+    "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/dns_records?per_page=100" || true)"
+
+  CF_ZONES_HTTP="$(curl -sS -o "${CF_ZONES_BODY}" -w '%{http_code}' \
+    -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+    -H "Content-Type: application/json" \
+    "https://api.cloudflare.com/client/v4/zones?per_page=50" || true)"
+
+  python3 - "${CF_DNS_BODY}" "${CF_DNS_HTTP}" "${CF_ZONES_BODY}" "${CF_ZONES_HTTP}" \
+    "${ZONE_ID}" "${LEGACY}" "${HOSTS[@]}" <<'PY'
 import json, sys
 
 dns_path, dns_http, zones_path, zones_http, zone_id, legacy = sys.argv[1:7]
@@ -154,15 +221,18 @@ if dns_http != "200" or not dns.get("success"):
 Likely cause: API token has Account → Cloudflare Tunnel (tunnel import works)
 but is missing Zone access for diegobarahona.com.
 
-Fix in Cloudflare dashboard (do not paste the token into chat/git):
-  My Profile → API Tokens → (edit this token or Create Token → Create Custom Token)
+Workaround without Zone DNS Edit: put known ids in terraform.tfvars dns_record_ids
+(see terraform.tfvars.example — localpower id is documented) and re-run; import.sh
+skips the list API when that map is non-empty.
+
+Fix the token in Cloudflare dashboard (do not paste the token into chat/git):
+  My Profile → API Tokens → (edit or Create Custom Token)
   Permissions:
     Account | Cloudflare Tunnel | Edit
     Zone    | DNS               | Edit
   Resource filters (both required):
     Account Resources → Include → account that owns the tunnel
     Zone Resources    → Include → Specific zone → diegobarahona.com
-      (Include All zones also works; Specific zone is preferred)
   Then: vault kv patch secret/forge/cloudflare api_token='…'  # keep tunnel_token
         source ./scripts/vault-env.sh && ./scripts/import.sh
 
@@ -184,7 +254,7 @@ for h in hosts:
     pick = cnames[0] if cnames else (recs[0] if recs else None)
     if not pick:
         missing.append(h)
-        print(f'  # "{h}" = "MISSING"')
+        print(f'  # "{h}" — no explicit record yet; skip import (apply will create)')
         continue
     rid = pick["id"]
     print(
@@ -200,11 +270,12 @@ for h in hosts:
 print("}")
 if missing:
     print(
-        "Missing DNS records (create via apply or dashboard): "
+        "Skip import / create on apply (may still be under live *.localpower wildcard): "
         + ", ".join(missing),
         file=sys.stderr,
     )
 PY
+fi
 
 echo
 echo "== Tailscale ACL =="

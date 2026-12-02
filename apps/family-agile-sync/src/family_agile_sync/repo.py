@@ -242,7 +242,7 @@ class Tarea:
 
     @property
     def pays(self) -> bool:
-        """In the economy (ADR-55) AND approved with a difficulty (ADR-10).
+        """In the economy (ADR-54) AND approved with a difficulty (ADR-10).
 
         ``Economía`` is the explicit switch: Aprobada/Dificultad alone are
         easy to set by accident on a backlog task, so they are not enough.
@@ -276,7 +276,7 @@ def load_tareas(client: n.NotionClient, database_id: str) -> dict[str, Tarea]:
     if missing_economia:
         log.warning(
             "Tareas database has no %r checkbox; no tarea will pay until it "
-            "is added (ADR-55)", s.Tareas.ECONOMIA,
+            "is added (ADR-54)", s.Tareas.ECONOMIA,
         )
     return tareas
 

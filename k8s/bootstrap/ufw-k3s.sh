@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Phase 3: reconcile UFW with k3s (flannel / CNI) and open Ingress 80/443.
+# Phase 3: reconcile UFW with k3s (flannel / CNI).
+# Default: do NOT open world 80/443 (Cloudflare Tunnel is primary HTTPS — #118/#120).
 # Never disables UFW.
 set -euo pipefail
 
-OPEN_HTTP="${OPEN_HTTP:-1}"
+# OPEN_HTTP=1 only for dual-path / LE HTTP-01 rollback. Prefer tunnel + OPEN_HTTP=0.
+OPEN_HTTP="${OPEN_HTTP:-0}"
 LAN_CIDR="${LAN_CIDR:-192.168.86.0/24}"
 
 if [[ "${EUID}" -ne 0 ]]; then
@@ -32,15 +34,21 @@ ufw allow from 127.0.0.1 to any port 6443 proto tcp comment 'k3s API localhost' 
 ufw allow from "${LAN_CIDR}" to any port 6443 proto tcp comment 'k3s API LAN' || true
 
 if [[ "$OPEN_HTTP" == "1" ]]; then
-  echo "==> Opening host 80/443 for Traefik Ingress"
+  echo "==> OPEN_HTTP=1 — opening host 80/443 for Traefik dual-path / HTTP-01 rollback"
   ufw allow 80/tcp comment 'homelab-forge Ingress HTTP'
   ufw allow 443/tcp comment 'homelab-forge Ingress HTTPS'
 else
-  echo "==> OPEN_HTTP=0 — leaving 80/443 closed"
+  echo "==> OPEN_HTTP=0 (default) — leaving world 80/443 closed (Cloudflare Tunnel origin)"
 fi
 
 echo "==> Reloading UFW"
 ufw reload
 ufw status verbose
 
-echo "OK: UFW reconciled with k3s. Confirm router forwards 80/443 to this host before LE issuance."
+if [[ "$OPEN_HTTP" == "1" ]]; then
+  echo "OK: UFW reconciled with k3s. Dual-path: confirm router forwards 80/443 before LE issuance."
+else
+  echo "OK: UFW reconciled with k3s without world 80/443. Public HTTPS: Cloudflare Tunnel (#118)."
+  echo "    To re-open dual-path temporarily: OPEN_HTTP=1 $0"
+  echo "    Live cutover of existing rules: ./security/scripts/ufw-close-wan-keep-lan-ssh.sh"
+fi

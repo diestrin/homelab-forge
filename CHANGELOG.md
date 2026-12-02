@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Close WAN ports / keep LAN SSH (#120):
+  [`security/scripts/ufw-close-wan-keep-lan-ssh.sh`](./security/scripts/ufw-close-wan-keep-lan-ssh.sh)
+  (backup + delete world 80/443/22; LAN limit + `tailscale0`), ADR-006 amendment,
+  and [`docs/runbooks/wan-port-close.md`](./docs/runbooks/wan-port-close.md)
+  (Google Home port-forward checklist + UFW rollback). Router UI changes remain
+  operator-led; never `ufw disable`.
+
 - Terraform edge root (`terraform/edge/`, ADR-019): Cloudflare Tunnel +
   explicit public DNS hostnames and Tailscale ACL as code; Vault-backed
   provider env (`secret/forge/cloudflare` `api_token`, `secret/forge/tailscale`
@@ -19,7 +26,7 @@ All notable changes to this project are documented here. The format follows
   ExternalSecret), Traefik HTTP origin, ADR-003 / ADR-018 / `PLAN.md`
   amendments, host-watch allowlist, and
   [`docs/runbooks/cloudflare-tunnel.md`](./docs/runbooks/cloudflare-tunnel.md).
-  DNS/token cutover is operator-led; WAN port close remains #120.
+  DNS/token cutover is operator-led; WAN port close is #120.
 
 - Tailscale-only Arr admin UIs + Grafana (#119): Kubernetes Operator GitOps
   (`k8s/platform/tailscale-operator/`, Vault `secret/forge/tailscale`),
@@ -59,6 +66,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- `k8s/bootstrap/ufw-k3s.sh` defaults to `OPEN_HTTP=0` so bootstrap does not
+  re-open world 80/443 after Cloudflare Tunnel is standard. Phase 0
+  `harden-ssh-ufw-fail2ban.sh` limits SSH to `LAN_CIDR` instead of world
+  `limit 22/tcp` (#120).
 - Public apps cut over to **single-label** hostnames for Universal SSL:
   `media` / `requests` / `obico` / `gbrain` / `s3` / `s3-lan`.diegobarahona.com
   (keep `localpower`). Terraform edge DNS+tunnel and Traefik Ingress/app URLs

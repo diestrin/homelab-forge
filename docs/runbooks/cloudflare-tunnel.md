@@ -130,14 +130,17 @@ Traefik must remain the in-cluster router.
 3. Leave router 80/443 forwards open (dual-path).
 4. Migrate remaining public names the same way; verify Jellyfin playback,
    Chromecast, Seerr, Obico websockets, Garage, a PR preview host.
-5. Do **not** close router WAN ports in this issue — that is #120.
+5. After canary + media smoke off-LAN, close router WAN ports and tighten UFW
+   per [wan-port-close.md](./wan-port-close.md) (#120).
 
 ### F. Rollback
 
 1. Point the hostname CNAME/A back to the previous No-IP / home path.
 2. Scale connectors down if needed:
    `kubectl -n cloudflare scale deploy/cloudflared --replicas=0`
-3. Traefik + router path stays valid until #120.
+3. Traefik + temporary router dual-path: re-add 80/443 forwards and
+   `OPEN_HTTP=1 ./k8s/bootstrap/ufw-k3s.sh` if needed (see
+   [wan-port-close.md](./wan-port-close.md)).
 
 ## GitOps + Terraform layout
 

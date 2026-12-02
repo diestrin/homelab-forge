@@ -72,8 +72,10 @@ includes the substrings/`100.64.0.0/10` peer from
    ssh -o BatchMode=yes diestrin@<MagicDNS> 'hostname; tailscale ip -4'
    ```
 
-Expect: session succeeds; public `localpower.diegobarahona.com` SSH/HTTPS may
-fail while DDNS still points at the home ISP address.
+Expect: session succeeds. Public HTTPS should still work via the outbound
+Cloudflare Tunnel ([cloudflare-tunnel.md](./cloudflare-tunnel.md)) once DNS is
+cut over. WAN SSH to the home ISP address must fail after #120
+([wan-port-close.md](./wan-port-close.md)).
 
 ## Cursor / Claude / My Machines
 

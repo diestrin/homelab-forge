@@ -96,6 +96,7 @@ Highlights:
 | [ADR-015](./docs/decisions/ADR-015-s3-storage.md) | Garage S3, public and LAN URLs | Accepted |
 | [ADR-016](./docs/decisions/ADR-016-obico-printer-monitoring.md) | Self-hosted Obico printer monitoring | Accepted |
 | [ADR-018](./docs/decisions/ADR-018-tailscale-ssh-failover.md) | Tailscale SSH failover + mesh admin HTTP(S) (#119) | Accepted |
+| [ADR-019](./docs/decisions/ADR-019-terraform-edge.md) | Terraform for CF Tunnel DNS/routes + Tailscale ACL | Accepted |
 
 ## Accepted answers (formerly open questions)
 
@@ -106,7 +107,7 @@ Highlights:
 | 3 | OS | **Ubuntu + Nix now**; no NixOS migration in v1 — ADR-001 |
 | 4 | Factory board | **Git source of truth + GitHub Projects** board — ADR-004 |
 | 5 | OSS timeline | **Public from day one** — scrub every commit |
-| 6 | Domain / TLS | Prefer **`localpower.diegobarahona.com`** / `*.localpower...` via Cloudflare Tunnel CNAMEs; Traefik remains in-cluster router |
+| 6 | Domain / TLS | Prefer **explicit** `localpower…` / `media.localpower…` Tunnel CNAMEs (Universal SSL; no multi-level `*.localpower` without ACM) — ADR-019 / `terraform/edge`; Traefik remains in-cluster router |
 | — | Secrets | **HashiCorp Vault** on k3s after cluster exists — ADR-007 |
 | — | Host IDS | **Import `host-watch`** into `security/host-watch/` — ADR-005 |
 | — | CD | **Argo CD** syncs from `main` — ADR-008 |

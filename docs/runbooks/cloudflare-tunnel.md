@@ -5,7 +5,9 @@ Expose public Ingress hostnames through **Cloudflare Tunnel** to in-cluster
 (ADR-008). Related: GitHub #118, hybrid access plan, ADR-003 amendment.
 
 > **Secrets:** Never commit tunnel tokens, API tokens, or account ids. Store the
-> tunnel token in Vault only (`secret/forge/cloudflare`).
+> tunnel token (and Terraform `api_token`) in Vault only (`secret/forge/cloudflare`).
+> Edge DNS + tunnel hostname config as code: [`terraform/edge/`](../../terraform/edge/)
+> ([ADR-019](../decisions/ADR-019-terraform-edge.md)).
 
 ## Target path
 
@@ -26,7 +28,11 @@ the tunnel is required.
 ## Public inventory (tunnel hostnames)
 
 Configure these as Zero Trust **Public hostnames** on the same tunnel (service
-URL for each: `http://traefik.kube-system.svc.cluster.local:80`):
+URL for each: `http://traefik.kube-system.svc.cluster.local:80`). Prefer
+**explicit** names managed by [`terraform/edge/`](../../terraform/edge/) — not a
+multi-level `*.localpower` wildcard. Cloudflare **Universal SSL** covers the
+apex and one label (`*.diegobarahona.com`); a `*.localpower.diegobarahona.com`
+cert needs Advanced Certificate Manager.
 
 | Hostname | App |
 | --- | --- |
@@ -36,12 +42,11 @@ URL for each: `http://traefik.kube-system.svc.cluster.local:80`):
 | `obico.localpower.diegobarahona.com` | Obico (non-admin; Traefik middleware still denies `/admin`) |
 | `gbrain.localpower.diegobarahona.com` | gbrain |
 | `s3.localpower.diegobarahona.com` | Garage public API |
-| `*.localpower.diegobarahona.com` | PR previews (`pr-<n>...`) + other subdomains |
 
-Do **not** publish Arr UIs, Vault, Argo CD, or `s3.lan...` on this tunnel.
-`grafana.localpower.diegobarahona.com` remains on public Ingress until #119
-moves it to Tailscale — avoid cutting its DNS to the tunnel if you want it
-mesh-only early; otherwise it will also be reachable via the wildcard.
+PR previews (`pr-<n>.localpower…`): follow-up (ACM, Total TLS checks, or
+single-label names) — see [forge-site-preview.md](./forge-site-preview.md). Do
+**not** publish Arr UIs, Vault, Argo CD, or `s3.lan...` on this tunnel. Grafana
+is mesh-only via Tailscale (#119).
 
 ## Operator steps (human — account / DNS / Vault)
 
@@ -81,6 +86,12 @@ export VAULT_TOKEN="$(cat /media/diestrin/data/secrets/vault/root.token)"
 
 # Paste the token interactively; do not put it in shell history files or git.
 vault kv put secret/forge/cloudflare tunnel_token='PASTE_TOKEN_HERE'
+
+# Terraform provider token — create Custom Token FIRST with exactly:
+#   Account → Cloudflare Tunnel → Edit  (account that owns the tunnel)
+#   Zone    → DNS               → Edit  (specific zone: diegobarahona.com)
+# See terraform/edge/README.md for the full permission table. Keep tunnel_token.
+vault kv patch secret/forge/cloudflare api_token='PASTE_API_TOKEN_HERE'
 ```
 
 Confirm ExternalSecret after Argo syncs Application `cloudflare-tunnel`:
@@ -102,10 +113,11 @@ In the tunnel’s **Public Hostname** tab, add routes (canary first):
 | --- | --- |
 | `localpower.diegobarahona.com` | `http://traefik.kube-system.svc.cluster.local:80` |
 | then media / requests / obico / gbrain / s3 | same service |
-| `*.localpower.diegobarahona.com` | same service (PR previews) |
 
-Keep the original **Host** header (default). Do not point origins at individual
-ClusterIP app Services — Traefik must remain the in-cluster router.
+Prefer applying the same set via `terraform/edge` (import existing tunnel
+`cff7eb98-4b08-439b-80ae-84315c4f1676` first). Keep the original **Host**
+header (default). Do not point origins at individual ClusterIP app Services —
+Traefik must remain the in-cluster router.
 
 ### E. DNS canary then migrate
 
@@ -127,12 +139,13 @@ ClusterIP app Services — Traefik must remain the in-cluster router.
    `kubectl -n cloudflare scale deploy/cloudflared --replicas=0`
 3. Traefik + router path stays valid until #120.
 
-## GitOps layout
+## GitOps + Terraform layout
 
 | Path | Role |
 | --- | --- |
 | `k8s/platform/cloudflare-tunnel/` | Namespace, ExternalSecret, NetworkPolicies, Deployment |
 | `k8s/overlays/root/applications.yaml` | Application `cloudflare-tunnel` |
+| `terraform/edge/` | Tunnel public hostnames + proxied DNS (ADR-019); import existing |
 
 Pin `cloudflare/cloudflared:<tag>`; `--no-autoupdate`. Two replicas for connector
 HA only.

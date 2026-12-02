@@ -1,0 +1,29 @@
+# Copy to terraform.tfvars (gitignored) or pass -var / TF_VAR_*.
+# Never put API tokens in this file — use env / scripts/vault-env.sh.
+# Cloudflare token permissions (Create Custom Token): see README.md
+#   Account → Cloudflare Tunnel → Edit; Zone → DNS → Edit (diegobarahona.com only).
+# Tailscale ACL OAuth: policy_file (+ devices:core:read, devices:posture_attributes).
+
+cloudflare_account_id = "884d9115d0b7a1175c0712d86f23ec37"
+cloudflare_zone_id    = "2adc13655cd74a4af1bd4d8beef34630" # diegobarahona.com Overview
+cloudflare_zone_name  = "diegobarahona.com"
+
+tunnel_id   = "cff7eb98-4b08-439b-80ae-84315c4f1676"
+tunnel_name = "homelab-forge-public"
+
+# Known DNS record IDs (applied 2026-12-02). When non-empty, ./scripts/import.sh
+# skips GET /zones/.../dns_records. Record IDs are not secrets.
+#
+# Unmanaged live wildcard (do not import here):
+#   *.localpower.diegobarahona.com  id b618ace0942788d021e54ea642db6b7e
+dns_record_ids = {
+  "localpower.diegobarahona.com"          = "c3282cbef275bddf02a1cdb16dc70d1b"
+  "media.localpower.diegobarahona.com"    = "6d4976a3050acbf06acfa2df0d7c9b4c"
+  "requests.localpower.diegobarahona.com" = "fd149ee3e4986692a0944b9764b13732"
+  "obico.localpower.diegobarahona.com"    = "533ff54524994be5f60fc79caf9de0ed"
+  "gbrain.localpower.diegobarahona.com"   = "0464457b1cd01034d237d1bdccb70742"
+  "s3.localpower.diegobarahona.com"       = "322f0eab8ed90f3484f41cbaeb79c155"
+}
+
+# manage_tailscale_oauth_client = false
+# tailscale_tailnet = "-"

@@ -60,6 +60,11 @@ spec:
                 secretKeyRef:
                   name: media-secrets
                   key: sonarr_api_key
+            # Host filtering rejects Tailscale MagicDNS (and Service DNS) Host
+            # headers when AllowedHosts is locked to loopback. '*' matches Radarr
+            # and keeps Forms auth as the gate on the tailnet Ingress.
+            - name: SONARR__SERVER__ALLOWEDHOSTS
+              value: "*"
           ports:
             - name: http
               containerPort: 8989

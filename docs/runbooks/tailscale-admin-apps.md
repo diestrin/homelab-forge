@@ -32,7 +32,12 @@ public path (#118). Do not add Arr or Grafana to Cloudflare Tunnel hostnames.
 
 ## Operator one-time setup (human — Tailscale admin console + Vault)
 
-GitOps will not become Healthy until these exist. No secrets in git.
+**Status (2026-12-01):** GitOps manifests merged (#122) but live mesh HTTPS is
+**blocked** until the steps below exist in the Tailscale admin console + Vault.
+Closing WAN ports (#120) may proceed once Cloudflare public HTTPS is healthy;
+Arr/Grafana stay on port-forward until this section is done. No secrets in git.
+
+GitOps will not become Healthy until these exist:
 
 ### 1. ACL tags and grants
 

@@ -18,31 +18,31 @@ anyway — the unit is a oneshot, not a watchdog.
 k3s, rootless Docker, fail2ban, and UFW start automatically. Verify:
 
 ```bash
-sudo ufw status verbose                 # default-deny, 22 limited, 80/443 allowed
+sudo ufw status verbose                 # default-deny; LAN SSH; no world 80/443 after #120
 sudo fail2ban-client status sshd
 systemctl --user status host-watch.timer
 kubectl get nodes                       # Ready
 ```
 
-### 2. WAN path (Cloudflare Tunnel + dual-path)
+### 2. WAN path (Cloudflare Tunnel; WAN ports closed after #120)
 
-DNS and forwarding are external state; nothing to start, only to verify:
+DNS and tunnel connectors are external/cluster state; nothing to start on the
+router for HTTPS after cutover — only verify:
 
 ```bash
 dig +short localpower.diegobarahona.com
-curl -fsSI https://localpower.diegobarahona.com | head -3
+curl -fsSI https://localpower.diegobarahona.com | head -8
 kubectl -n cloudflare get deploy,pods,externalsecret 2>/dev/null
 ```
 
-- **Primary HTTPS (target):** Cloudflare Tunnel → Traefik — see
-  [cloudflare-tunnel.md](./cloudflare-tunnel.md). After canary, dig may show
-  Cloudflare IPs / tunnel CNAMEs rather than the home WAN A record.
-- **Dual-path / rollback:** No-IP CNAME + router 22/80/443 until #120. If DNS
-  is stale on the No-IP path, check the router's DDNS client (private inventory).
-- If the NUC is on a **phone hotspot**, use Tailscale for SSH
-  ([hotspot-wan-failover.md](./hotspot-wan-failover.md)); HTTPS stays on the
-  outbound tunnel once cut over. Restart the My Machines worker after uplink
-  changes if unhealthy
+- **Primary HTTPS:** Cloudflare Tunnel → Traefik — see
+  [cloudflare-tunnel.md](./cloudflare-tunnel.md). Dig may show Cloudflare IPs /
+  tunnel CNAMEs rather than the home WAN A record.
+- **WAN ports:** router 22/80/443 forwards removed; UFW world allows removed —
+  [wan-port-close.md](./wan-port-close.md). Rollback re-adds forwards +
+  `OPEN_HTTP=1` UFW only if the tunnel is down.
+- SSH: LAN + Tailscale ([hotspot-wan-failover.md](./hotspot-wan-failover.md)).
+  Restart the My Machines worker after uplink changes if unhealthy
   (`systemctl --user restart cursor-my-machines-worker.service`).
 
 ### 3. Unseal Vault
@@ -81,18 +81,18 @@ kubectl get clustersecretstore vault-backend   # Ready True
 kubectl -n default rollout restart deploy/external-secrets
 ```
 
-### 4. Let's Encrypt / Traefik
+### 4. Traefik / certificates
 
-cert-manager renews automatically while 80/443 are reachable. Verify:
+Public browsers use **Cloudflare edge TLS**. In-cluster Traefik still terminates
+legacy LE certs where Ingress objects keep them; HTTP-01 renewal needs public
+`:80` and will fail once WAN ports are closed — that is expected for CF-fronted
+hosts (edge TLS + HTTP origin). See [cloudflare-tunnel.md](./cloudflare-tunnel.md).
 
 ```bash
-kubectl get certificates -A             # READY True
-kubectl -n forge-system get pods        # traefik, cert-manager, vault, argocd Running
-curl -fsS https://localpower.diegobarahona.com | head -3
+kubectl get certificates -A             # may stay Ready until expiry; not required for CF edge
+kubectl -n cloudflare get pods          # cloudflared Running
+curl -fsSI https://localpower.diegobarahona.com | head -8
 ```
-
-If a cert is stuck: `kubectl describe certificaterequest -A` — the usual cause is
-port 80 unreachable from the internet (router forward or UFW), not cert-manager.
 
 ### 5. Argo CD
 

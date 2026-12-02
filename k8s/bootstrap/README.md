@@ -7,8 +7,11 @@ These scripts are **not** managed by Argo CD. Run once (or for disaster recovery
 1. `./install-k3s.sh` — pin in [`VERSIONS.md`](./VERSIONS.md); data under `/media/diestrin/data/forge/k3s`.
 2. Apply platform namespaces (or let Argo sync after Argo is up):  
    `kubectl apply -k ../platform/namespaces`
-3. `./ufw-k3s.sh` — flannel/UFW rules + open 80/443 (**same session** as LE readiness).
-4. Operator: enable router port-forward TCP 80/443 → NUC.
+3. `./ufw-k3s.sh` — flannel/UFW rules. Default `OPEN_HTTP=0` (Cloudflare Tunnel
+   primary; #120). Dual-path / LE rollback only: `OPEN_HTTP=1 ./ufw-k3s.sh`.
+4. Operator: do **not** rely on router 80/443 after tunnel cutover; see
+   [`docs/runbooks/wan-port-close.md`](../../docs/runbooks/wan-port-close.md).
+   Temporary dual-path: router TCP 80/443 → NUC + `OPEN_HTTP=1`.
 5. Install cert-manager / Vault / ESO / Argo per [`docs/runbooks/gitops.md`](../../docs/runbooks/gitops.md).
 6. `./init-vault.sh` then `sudo ./install-vault-unseal.sh` (boot unseal + ESO refresh).
 7. Apply root Application; thereafter merge to `main`.

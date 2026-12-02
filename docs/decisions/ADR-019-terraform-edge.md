@@ -25,8 +25,9 @@ must not embed credentials in git.
    - Tailscale tailnet policy file (`tailscale_acl`) for operator tags/grants
 2. **Do not** manage multi-level wildcard DNS/certs (`*.localpower.diegobarahona.com`)
    in this root: Cloudflare Universal SSL covers one DNS label under the zone;
-   Advanced Certificate Manager would be required for that wildcard. Explicit
-   hostnames (media, requests, localpower, …) are intentional.
+   Advanced Certificate Manager would be required for that wildcard. Public apps
+   use **single-label** hostnames (`media.diegobarahona.com`,
+   `requests.diegobarahona.com`, …) so Universal SSL covers edge TLS.
 3. **Do not** move `cloudflared` Deployments or the Tailscale Operator Helm
    release into Terraform — those remain Argo CD / `k8s/` (ADR-008).
 4. **Secrets:** providers authenticate via environment variables loaded from
@@ -44,7 +45,7 @@ must not embed credentials in git.
 - Operators must add a Cloudflare API token to Vault (alongside `tunnel_token`)
   and ensure Tailscale OAuth (or API key) can read/write the policy file before
   ACL import works.
-- PR preview wildcards remain a documented follow-up (ACM or naming change).
+- PR previews use single-label `pr-<n>.diegobarahona.com` (same Universal SSL).
 - Portfolio signal: IaC for SaaS edge, GitOps for cluster, Vault for secrets.
 
 ## Alternatives considered

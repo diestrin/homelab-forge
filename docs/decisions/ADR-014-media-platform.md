@@ -33,8 +33,8 @@ and books) with no paid third-party services. Constraints from the operator:
 3. **GitOps on k3s.** Manifests live under `k8s/apps/media/`. Merge to `main`
    → Argo CD Application `media` syncs (ADR-008). No `kubectl apply` of the
    app. Public Ingress is Jellyfin
-   (`media.localpower.diegobarahona.com`) and Seerr
-   (`requests.localpower.diegobarahona.com`). Arr UIs stay ClusterIP for the
+   (`media.diegobarahona.com`) and Seerr
+   (`requests.diegobarahona.com`). Arr UIs stay ClusterIP for the
    public edge; operator access is **Tailscale mesh Ingress** (#119 / ADR-018
    amendment) — never Cloudflare public hostnames.
 4. **Storage.** One hostPath tree on the data disk so downloads and the library

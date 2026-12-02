@@ -1,6 +1,6 @@
 # Two hostnames, one API. Path-style SigV4 is valid on whichever Host the
-# client used. Certificates are separate so the public name can issue even
-# while the LAN name's DNS is still being added.
+# client used. Certificates are separate so each name can issue independently.
+# Single-label names for Universal SSL (ADR-019 cutover).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -13,10 +13,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - s3.localpower.diegobarahona.com
+        - s3.diegobarahona.com
       secretName: garage-public-tls
   rules:
-    - host: s3.localpower.diegobarahona.com
+    - host: s3.diegobarahona.com
       http:
         paths:
           - path: /
@@ -39,10 +39,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - s3.lan.localpower.diegobarahona.com
+        - s3-lan.diegobarahona.com
       secretName: garage-lan-tls
   rules:
-    - host: s3.lan.localpower.diegobarahona.com
+    - host: s3-lan.diegobarahona.com
       http:
         paths:
           - path: /

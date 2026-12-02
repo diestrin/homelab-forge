@@ -16,7 +16,7 @@
 
    ```bash
    kubectl -n gbrain get pods,certificate
-   curl -fsS https://gbrain.localpower.diegobarahona.com/health
+   curl -fsS https://gbrain.diegobarahona.com/health
    ```
 
 ## Connect clients
@@ -32,7 +32,7 @@ kubectl -n gbrain exec deploy/gbrain -- bash -c \
 Claude Code:
 
 ```bash
-claude mcp add --transport http --scope user gbrain https://gbrain.localpower.diegobarahona.com/mcp
+claude mcp add --transport http --scope user gbrain https://gbrain.diegobarahona.com/mcp
 ```
 
 Then register the OAuth client / grant per upstream `docs/mcp/ADMIN.md`.

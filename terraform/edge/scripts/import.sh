@@ -75,11 +75,12 @@ fi
 
 HOSTS=(
   localpower.diegobarahona.com
-  media.localpower.diegobarahona.com
-  requests.localpower.diegobarahona.com
-  obico.localpower.diegobarahona.com
-  gbrain.localpower.diegobarahona.com
-  s3.localpower.diegobarahona.com
+  media.diegobarahona.com
+  requests.diegobarahona.com
+  obico.diegobarahona.com
+  gbrain.diegobarahona.com
+  s3.diegobarahona.com
+  s3-lan.diegobarahona.com
 )
 
 # Parse dns_record_ids from terraform.tfvars when present (HCL map of "host" = "id").

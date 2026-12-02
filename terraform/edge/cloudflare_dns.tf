@@ -1,9 +1,7 @@
 # Proxied CNAMEs for each explicit public hostname → tunnel.
-# Universal SSL covers apex + *.diegobarahona.com (one label). Multi-level
-# names (media.localpower…) are still valid as *explicit* proxied hostnames;
-# Cloudflare issues per-hostname edge certs for proxied records. A wildcard
-# DNS/tunnel rule for *.localpower.diegobarahona.com is intentionally NOT
-# managed here (would need Advanced Certificate Manager for a matching cert).
+# Universal SSL covers apex + *.diegobarahona.com (one label). Public apps use
+# single-label names (media.diegobarahona.com, …). Multi-level
+# *.localpower.diegobarahona.com is intentionally NOT managed here.
 
 resource "cloudflare_dns_record" "public" {
   for_each = toset(var.public_hostnames)

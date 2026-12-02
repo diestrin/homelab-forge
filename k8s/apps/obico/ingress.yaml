@@ -1,5 +1,6 @@
 # Public route for Obico (ADR-016, #74): one hostname for printers, browsers
 # and the mobile app. Traefik proxies the websockets natively.
+# Single-label: obico.diegobarahona.com (Universal SSL).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -12,10 +13,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - obico.localpower.diegobarahona.com
+        - obico.diegobarahona.com
       secretName: obico-tls
   rules:
-    - host: obico.localpower.diegobarahona.com
+    - host: obico.diegobarahona.com
       http:
         paths:
           - path: /
@@ -44,10 +45,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - obico.localpower.diegobarahona.com
+        - obico.diegobarahona.com
       secretName: obico-tls
   rules:
-    - host: obico.localpower.diegobarahona.com
+    - host: obico.diegobarahona.com
       http:
         paths:
           - path: /admin

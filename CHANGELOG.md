@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Public apps cut over to **single-label** hostnames for Universal SSL:
+  `media` / `requests` / `obico` / `gbrain` / `s3` / `s3-lan`.diegobarahona.com
+  (keep `localpower`). Terraform edge DNS+tunnel and Traefik Ingress/app URLs
+  updated; legacy `*.localpower…` multi-label names dropped.
+
 ### Added
 
 - Terraform edge root (`terraform/edge/`, ADR-019): Cloudflare Tunnel +
@@ -32,7 +39,7 @@ All notable changes to this project are documented here. The format follows
   daemon + Home Manager CLI, UFW helper, host-watch allowlists, and
   [`docs/runbooks/hotspot-wan-failover.md`](./docs/runbooks/hotspot-wan-failover.md).
 
-- Obico public endpoint (ADR-016): `https://obico.localpower.diegobarahona.com`
+- Obico public endpoint (ADR-016): `https://obico.diegobarahona.com`
   with Let's Encrypt. `/admin` is denied at Traefik (Middleware `admin-deny`), and
   NetworkPolicies let Traefik reach the web pod and the ACME solver.
 
@@ -45,7 +52,7 @@ All notable changes to this project are documented here. The format follows
 
 - Media platform MVP (ADR-014): Jellyfin with Intel QSV and public HTTPS, plus an
   internal Prowlarr / Radarr / Sonarr / qBittorrent / Jellyseerr acquisition stack.
-- Jellyseerr on `https://requests.localpower.diegobarahona.com`. Arr UIs stay
+- Jellyseerr on `https://requests.diegobarahona.com`. Arr UIs stay
   ClusterIP (later: Tailscale mesh Ingress — #119).
 - Cluster-internal FlareSolverr (`media` namespace) so Prowlarr can use it as
   an indexer proxy. No Ingress.

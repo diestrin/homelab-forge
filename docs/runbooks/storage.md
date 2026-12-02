@@ -5,8 +5,8 @@ One Garage node, two HTTPS names, path-style requests.
 
 | Who | URL |
 | --- | --- |
-| Internet (family, friends, you away from home) | `https://s3.localpower.diegobarahona.com` |
-| Home LAN | `https://s3.lan.localpower.diegobarahona.com` |
+| Internet (family, friends, you away from home) | `https://s3.diegobarahona.com` |
+| Home LAN | `https://s3-lan.diegobarahona.com` |
 | Pods in the cluster | `http://garage.storage.svc:3900` |
 
 Region for every client: `garage`. Path-style addressing (not virtual-host).
@@ -19,7 +19,7 @@ no second copy. Do not use this as the only copy of something you cannot lose.
 
 1. DNS. Both names must resolve on the public internet to the home WAN address
    so Let's Encrypt HTTP-01 can run. On the LAN resolver, also point
-   `s3.lan.localpower.diegobarahona.com` at the forge host so LAN clients stay
+   `s3-lan.diegobarahona.com` at the forge host so LAN clients stay
    on the LAN. Do not commit that address.
 2. Vault (after unseal). Generate the two server secrets locally and load them.
    Do not paste them into git, issues, or chat logs.
@@ -79,7 +79,7 @@ type = s3
 provider = Other
 access_key_id = <their key>
 secret_access_key = <their secret>
-endpoint = https://s3.localpower.diegobarahona.com
+endpoint = https://s3.diegobarahona.com
 region = garage
 force_path_style = true
 ```
@@ -91,7 +91,7 @@ Share one object without giving out a key (public endpoint, expires in one
 day):
 
 ```bash
-aws --endpoint-url https://s3.localpower.diegobarahona.com \
+aws --endpoint-url https://s3.diegobarahona.com \
   s3 presign s3://family/some-file --region garage --expires-in 86400
 ```
 
@@ -109,8 +109,8 @@ is not on an Ingress.
 | --- | --- |
 | Pod `CreateContainerConfigError` | Vault `secret/forge/garage` missing `rpc_secret` or `admin_token`; ESO `garage-secrets` |
 | Traefik DEFAULT CERT / invalid SSL | Let’s Encrypt still pending. `kubectl -n storage get challenge,certificate`. HTTP-01 **502** means Traefik cannot reach the ACME solver (NetworkPolicy `allow-acme-http01-from-ingress`) |
-| Public cert `False` | DNS for `s3.localpower.diegobarahona.com`; HTTP-01 on port 80 |
-| LAN cert `False` | Public DNS for `s3.lan.localpower.diegobarahona.com` must also reach this host for issuance |
+| Public cert `False` | DNS for `s3.diegobarahona.com`; HTTP-01 on port 80 |
+| LAN cert `False` | Public DNS for `s3-lan.diegobarahona.com` must also reach this host for issuance |
 | LAN URL slow or fails at home | LAN resolver still sends that name to the WAN address; add the split-horizon record |
 | `AuthorizationHeaderMalformed` | Client region is not `garage`, or path-style is off |
 | Presigned link 403 from another network | Link was signed for the other hostname |

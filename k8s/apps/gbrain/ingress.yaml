@@ -1,4 +1,5 @@
 # MCP + OAuth endpoints (ADR-017). Auth is gbrain's own OAuth 2.1 / bearer tokens.
+# Single-label: gbrain.diegobarahona.com (Universal SSL).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -11,10 +12,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - gbrain.localpower.diegobarahona.com
+        - gbrain.diegobarahona.com
       secretName: gbrain-tls
   rules:
-    - host: gbrain.localpower.diegobarahona.com
+    - host: gbrain.diegobarahona.com
       http:
         paths:
           - path: /

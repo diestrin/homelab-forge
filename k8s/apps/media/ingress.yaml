@@ -10,10 +10,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - media.localpower.diegobarahona.com
+        - media.diegobarahona.com
       secretName: jellyfin-tls
   rules:
-    - host: media.localpower.diegobarahona.com
+    - host: media.diegobarahona.com
       http:
         paths:
           - path: /
@@ -26,7 +26,8 @@ spec:
 ---
 # Family request UI. Object name and TLS secret stay jellyseerr so the
 # existing certificate is not reissued. The Service behind it is seerr.
-# Arr apps stay ClusterIP (ADR-014).
+# Arr apps stay ClusterIP (ADR-014). Public hostname is single-label
+# (Universal SSL): requests.diegobarahona.com.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -39,10 +40,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - requests.localpower.diegobarahona.com
+        - requests.diegobarahona.com
       secretName: jellyseerr-tls
   rules:
-    - host: requests.localpower.diegobarahona.com
+    - host: requests.diegobarahona.com
       http:
         paths:
           - path: /

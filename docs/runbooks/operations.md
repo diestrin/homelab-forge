@@ -127,8 +127,8 @@ The worker needs the Vault port-forward from step 3 for AppRole + GitHub App tok
 | GitOps | `kubectl -n forge-system get applications.argoproj.io` | `Synced/Healthy` |
 | Public HTTPS | `curl -fsSI https://localpower.diegobarahona.com` | `HTTP/2 200` |
 | Grafana (Tailscale) | `kubectl -n monitoring get ingress grafana-tailscale` then curl MagicDNS | `ADDRESS` set; HTTPS 200/302 on tailnet |
-| Jellyfin | `curl -fsSI https://media.localpower.diegobarahona.com` | `HTTP/2 200` (after media MVP, ADR-014) |
-| Jellyseerr | `curl -fsSI https://requests.localpower.diegobarahona.com` | `HTTP/2 200` or `307` |
+| Jellyfin | `curl -fsSI https://media.diegobarahona.com` | `HTTP/2 200` (after media MVP, ADR-014) |
+| Jellyseerr | `curl -fsSI https://requests.diegobarahona.com` | `HTTP/2 200` or `307` |
 | Monitoring | `kubectl -n monitoring get pods` | Prometheus/Grafana/Alertmanager/Loki/Alloy Running |
 | Tailscale operator | `kubectl -n forge-system get application tailscale-operator` | Synced/Healthy after Vault OAuth (#119) |
 | IDS | `systemctl --user status host-watch.timer` | active |

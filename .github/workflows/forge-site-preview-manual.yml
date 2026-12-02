@@ -87,7 +87,7 @@ jobs:
     env:
       PREVIEW_PR_NUMBER: ${{ inputs.pr_number }}
       PREVIEW_IMAGE: ${{ needs.build.outputs.image }}
-      PREVIEW_HOST: pr-${{ inputs.pr_number }}.localpower.diegobarahona.com
+      PREVIEW_HOST: pr-${{ inputs.pr_number }}.diegobarahona.com
       PREVIEW_BRANCH: ${{ needs.build.outputs.branch }}
     steps:
       - uses: actions/checkout@v7

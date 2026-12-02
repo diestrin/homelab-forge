@@ -107,7 +107,7 @@ Highlights:
 | 3 | OS | **Ubuntu + Nix now**; no NixOS migration in v1 — ADR-001 |
 | 4 | Factory board | **Git source of truth + GitHub Projects** board — ADR-004 |
 | 5 | OSS timeline | **Public from day one** — scrub every commit |
-| 6 | Domain / TLS | Prefer **explicit** `localpower…` / `media.localpower…` Tunnel CNAMEs (Universal SSL; no multi-level `*.localpower` without ACM) — ADR-019 / `terraform/edge`; Traefik remains in-cluster router |
+| 6 | Domain / TLS | Prefer **explicit** `localpower…` / `media…` Tunnel CNAMEs (Universal SSL; no multi-level `*.localpower` without ACM) — ADR-019 / `terraform/edge`; Traefik remains in-cluster router |
 | — | Secrets | **HashiCorp Vault** on k3s after cluster exists — ADR-007 |
 | — | Host IDS | **Import `host-watch`** into `security/host-watch/` — ADR-005 |
 | — | CD | **Argo CD** syncs from `main` — ADR-008 |

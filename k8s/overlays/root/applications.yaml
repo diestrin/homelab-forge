@@ -252,3 +252,27 @@ spec:
     automated:
       prune: true
       selfHeal: true
+---
+# Cloudflare Tunnel connector (public HTTPS → Traefik). Token from Vault
+# secret/forge/cloudflare (tunnel_token). Remotely-managed public hostnames
+# in Zero Trust; see docs/runbooks/cloudflare-tunnel.md and GitHub #118.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloudflare-tunnel
+  namespace: forge-system
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/diestrin/homelab-forge.git
+    targetRevision: main
+    path: k8s/platform/cloudflare-tunnel
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cloudflare
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

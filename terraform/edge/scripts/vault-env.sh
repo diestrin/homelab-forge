@@ -73,6 +73,9 @@ TS_PATH="${FORGE_VAULT_TAILSCALE_PATH:-secret/forge/tailscale}"
 if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
   _forge_ve_cf=""
   if _forge_ve_cf="$(vault kv get -field=api_token "${CF_PATH}" 2>/dev/null)"; then
+    # Strip CR/LF from KV values (never print the token).
+    _forge_ve_cf="${_forge_ve_cf//$'\r'/}"
+    _forge_ve_cf="${_forge_ve_cf//$'\n'/}"
     export CLOUDFLARE_API_TOKEN="${_forge_ve_cf}"
     echo "CLOUDFLARE_API_TOKEN: loaded from ${CF_PATH} (api_token)" >&2
   else

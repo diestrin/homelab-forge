@@ -111,6 +111,15 @@ Tunnel + DNS automation).
 Token name suggestion: `homelab-forge-terraform-edge`. Store only in Vault as
 `api_token` next to `tunnel_token`.
 
+**403 on DNS list while tunnel IDs still print:** the token is usually valid for
+**Account → Cloudflare Tunnel** but **Zone Resources** omit `diegobarahona.com`
+(or **Zone → DNS → Edit** was never added). `./scripts/import.sh` will print the
+Cloudflare error `code`/`message` and how many zones the token can see (often
+`0`). Edit or recreate the Custom Token with **both** permission rows and a
+Zone Resources include for `diegobarahona.com`, then
+`vault kv patch secret/forge/cloudflare api_token='…'` and re-`source`
+`vault-env.sh`. Do not paste token values into git or chat.
+
 ### Tailscale OAuth scopes (ACL / policy file)
 
 `tailscale_acl` reads and writes the **entire** tailnet policy file. The k8s

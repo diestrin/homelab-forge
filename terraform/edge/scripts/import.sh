@@ -92,20 +92,88 @@ fi
 
 echo
 echo "== Discovering DNS record IDs in zone ${ZONE_ID} =="
-API="https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/dns_records?per_page=100"
-RESP="$(curl -fsS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json" "${API}")"
+# Do not use curl -f: we need the JSON error body on 403 (never print the token).
+CF_DNS_BODY="$(mktemp)"
+CF_ZONES_BODY="$(mktemp)"
+trap 'rm -f "${CF_DNS_BODY}" "${CF_ZONES_BODY}"' EXIT
 
-python3 - "${RESP}" "${ZONE_ID}" "${LEGACY}" "${HOSTS[@]}" <<'PY'
+CF_DNS_HTTP="$(curl -sS -o "${CF_DNS_BODY}" -w '%{http_code}' \
+  -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+  -H "Content-Type: application/json" \
+  "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/dns_records?per_page=100" || true)"
+
+# Diagnostic: how many zones can this token see? (0 ⇒ Zone Resources filter wrong)
+CF_ZONES_HTTP="$(curl -sS -o "${CF_ZONES_BODY}" -w '%{http_code}' \
+  -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+  -H "Content-Type: application/json" \
+  "https://api.cloudflare.com/client/v4/zones?per_page=50" || true)"
+
+python3 - "${CF_DNS_BODY}" "${CF_DNS_HTTP}" "${CF_ZONES_BODY}" "${CF_ZONES_HTTP}" \
+  "${ZONE_ID}" "${LEGACY}" "${HOSTS[@]}" <<'PY'
 import json, sys
-resp = json.loads(sys.argv[1])
-zone_id = sys.argv[2]
-legacy = sys.argv[3] == "1"
-hosts = sys.argv[4:]
-if not resp.get("success"):
-    print("Cloudflare API error:", resp, file=sys.stderr)
+
+dns_path, dns_http, zones_path, zones_http, zone_id, legacy = sys.argv[1:7]
+hosts = sys.argv[7:]
+legacy = legacy == "1"
+
+def load(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except Exception as e:
+        return {"success": False, "errors": [{"message": f"non-JSON body ({type(e).__name__})"}]}
+
+dns = load(dns_path)
+zones = load(zones_path)
+zone_list = zones.get("result") or []
+zone_names = sorted({z.get("name") for z in zone_list if z.get("name")})
+zone_ids = {z.get("id") for z in zone_list}
+
+if dns_http != "200" or not dns.get("success"):
+    errs = dns.get("errors") or []
+    print(f"Cloudflare DNS list failed: HTTP {dns_http}", file=sys.stderr)
+    for e in errs:
+        print(f"  API error code={e.get('code')} message={e.get('message')}", file=sys.stderr)
+        for c in e.get("error_chain") or []:
+            print(f"    chain code={c.get('code')} message={c.get('message')}", file=sys.stderr)
+    print(
+        f"  Token zone visibility: HTTP {zones_http}, "
+        f"{len(zone_list)} zone(s) listed"
+        + (f" ({', '.join(zone_names)})" if zone_names else "")
+        + ".",
+        file=sys.stderr,
+    )
+    if zone_id not in zone_ids:
+        print(
+            f"  Zone id {zone_id} is NOT in the token's visible zones "
+            "(or the token can see zero zones).",
+            file=sys.stderr,
+        )
+    print(
+        """
+Likely cause: API token has Account → Cloudflare Tunnel (tunnel import works)
+but is missing Zone access for diegobarahona.com.
+
+Fix in Cloudflare dashboard (do not paste the token into chat/git):
+  My Profile → API Tokens → (edit this token or Create Token → Create Custom Token)
+  Permissions:
+    Account | Cloudflare Tunnel | Edit
+    Zone    | DNS               | Edit
+  Resource filters (both required):
+    Account Resources → Include → account that owns the tunnel
+    Zone Resources    → Include → Specific zone → diegobarahona.com
+      (Include All zones also works; Specific zone is preferred)
+  Then: vault kv patch secret/forge/cloudflare api_token='…'  # keep tunnel_token
+        source ./scripts/vault-env.sh && ./scripts/import.sh
+
+See terraform/edge/README.md § Cloudflare API token permissions.
+""",
+        file=sys.stderr,
+    )
     sys.exit(1)
+
 by_name = {}
-for rec in resp.get("result", []):
+for rec in dns.get("result") or []:
     by_name.setdefault(rec.get("name"), []).append(rec)
 
 print("dns_record_ids = {")
@@ -119,12 +187,23 @@ for h in hosts:
         print(f'  # "{h}" = "MISSING"')
         continue
     rid = pick["id"]
-    print(f'  "{h}" = "{rid}",  # {pick.get("type")} → {pick.get("content")} proxied={pick.get("proxied")}')
+    print(
+        f'  "{h}" = "{rid}",  # {pick.get("type")} → {pick.get("content")} '
+        f'proxied={pick.get("proxied")}'
+    )
     if legacy:
-        print(f"# terraform import 'cloudflare_dns_record.public[\"{h}\"]' '{zone_id}/{rid}'", file=sys.stderr)
+        print(
+            f"# terraform import 'cloudflare_dns_record.public[\"{h}\"]' "
+            f"'{zone_id}/{rid}'",
+            file=sys.stderr,
+        )
 print("}")
 if missing:
-    print("Missing DNS records (create via apply or dashboard):", ", ".join(missing), file=sys.stderr)
+    print(
+        "Missing DNS records (create via apply or dashboard): "
+        + ", ".join(missing),
+        file=sys.stderr,
+    )
 PY
 
 echo

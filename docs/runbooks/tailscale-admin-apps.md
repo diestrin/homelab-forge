@@ -126,6 +126,11 @@ Arr apps may restrict remote access until Authentication is Forms (or similar)
 in each UI. First login may still use port-forward if auth blocks the proxy
 Host header — then enable Forms auth and retest MagicDNS HTTPS.
 
+Sonarr also enforces ASP.NET **Allowed Hosts**. A value like `127.0.0.1`
+makes MagicDNS return **400 Invalid Hostname** even when the Ingress and pod
+are healthy. GitOps sets `SONARR__SERVER__ALLOWEDHOSTS=*`; keep Forms auth
+enabled so the tailnet remains the access boundary.
+
 ## host-watch
 
 Operator/proxy traffic runs in-cluster (`tailscale` namespace). Host

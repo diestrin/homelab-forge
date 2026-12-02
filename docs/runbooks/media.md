@@ -283,6 +283,7 @@ Expect that noise after qBittorrent starts; it is not a new host listener.
 | --- | --- |
 | Arr pods `CreateContainerConfigError` | Vault `secret/forge/media` missing fields; ESO `media-secrets` |
 | Prowlarr/Radarr/Sonarr CrashLoop / probe 400 | Servarr host filtering rejects kubelet’s pod-IP Host header. Probes must send `Host: localhost` |
+| Sonarr Tailscale MagicDNS 400 Invalid Hostname | `AllowedHosts` in config (or missing `SONARR__SERVER__ALLOWEDHOSTS=*`) rejects `sonarr.<tailnet>.ts.net`. Set Allowed Hosts to `*` (auth still required) |
 | Traefik DEFAULT CERT / invalid SSL | Let’s Encrypt still pending. `kubectl -n media get challenge,certificate`. HTTP-01 **502** means Traefik cannot reach the ACME solver (NetworkPolicy `allow-acme-http01-from-ingress`) |
 | Jellyfin cert `False` | DNS for `media.diegobarahona.com`; HTTP-01 on 80 |
 | Seerr cert `False` | DNS for `requests.diegobarahona.com`; NetworkPolicy `allow-seerr-from-ingress`. The TLS secret is still named `jellyseerr-tls` |

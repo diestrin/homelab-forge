@@ -1,0 +1,86 @@
+# Mesh-only Arr admin UIs via Tailscale Kubernetes Operator (#119).
+# MagicDNS: https://<tls-host>.<tailnet>.ts.net — never Cloudflare / Traefik public.
+# Funnel must stay off. FlareSolverr stays ClusterIP-only (Prowlarr in-cluster).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: radarr-tailscale
+  namespace: media
+  labels:
+    app: radarr
+    forge.homelab/access: tailscale
+  annotations:
+    tailscale.com/tags: "tag:homelab-admin"
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - radarr
+  defaultBackend:
+    service:
+      name: radarr
+      port:
+        number: 7878
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sonarr-tailscale
+  namespace: media
+  labels:
+    app: sonarr
+    forge.homelab/access: tailscale
+  annotations:
+    tailscale.com/tags: "tag:homelab-admin"
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - sonarr
+  defaultBackend:
+    service:
+      name: sonarr
+      port:
+        number: 8989
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: prowlarr-tailscale
+  namespace: media
+  labels:
+    app: prowlarr
+    forge.homelab/access: tailscale
+  annotations:
+    tailscale.com/tags: "tag:homelab-admin"
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - prowlarr
+  defaultBackend:
+    service:
+      name: prowlarr
+      port:
+        number: 9696
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: qbittorrent-tailscale
+  namespace: media
+  labels:
+    app: qbittorrent
+    forge.homelab/access: tailscale
+  annotations:
+    tailscale.com/tags: "tag:homelab-admin"
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - qbittorrent
+  defaultBackend:
+    service:
+      name: qbittorrent
+      port:
+        number: 8080

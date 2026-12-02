@@ -11,25 +11,28 @@ Steady-state deploy: merge to `main` → Argo CD syncs Applications from
 1. **`monitoring`** — kube-prometheus-stack Helm chart (installs operator CRDs).
 2. **`loki`** — Grafana Loki Helm chart (monolithic, filesystem, 7-day retention).
 3. **`alloy`** — Grafana Alloy DaemonSet that tails pod logs into Loki.
-4. **`monitoring-manifests`** — `k8s/platform/metrics` kustomize overlay (rules, ingress,
-   ExternalSecrets, dashboards, Loki datasource). Sync-wave 1 so PrometheusRules land
-   after `monitoring.coreos.com/v1` exists.
+4. **`monitoring-manifests`** — `k8s/platform/metrics` kustomize overlay (rules,
+   Tailscale Grafana Ingress, ExternalSecrets, dashboards, Loki datasource).
+   Sync-wave 1 so PrometheusRules land after `monitoring.coreos.com/v1` exists.
 
 Do **not** `kubectl apply` the Helm releases or metrics manifests by hand.
-Loki and Alloy stay ClusterIP-only — do not add an Ingress.
+Loki and Alloy stay ClusterIP-only — do not add an Ingress. Grafana is
+**Tailscale mesh-only** (#119) — not Traefik public / Cloudflare.
 
 ## URLs
 
 | Service | URL |
 | --- | --- |
-| Grafana | `https://grafana.localpower.diegobarahona.com` |
-| Grafana Alerting | `https://grafana.localpower.diegobarahona.com/alerting/list` |
+| Grafana (Tailscale) | `https://grafana.<tailnet>.ts.net` |
+| Grafana Alerting | `https://grafana.<tailnet>.ts.net/alerting/list` |
 | Prometheus (in-cluster) | `http://monitoring-prometheus.monitoring.svc:9090` |
 | Alertmanager (in-cluster) | `http://monitoring-alertmanager.monitoring.svc:9093` |
 | Loki gateway (in-cluster) | `http://loki-gateway.monitoring.svc:80` |
 
-Slack alert links use the **Grafana Alerting** URL (public Ingress). Prometheus,
-Alertmanager, and Loki stay ClusterIP-only — do not expose them.
+Slack alert links use the **Grafana Alerting** MagicDNS URL (set
+`grafanaAlertingUrl` after Ingress `ADDRESS` is ready — see
+[`tailscale-admin-apps.md`](../../../docs/runbooks/tailscale-admin-apps.md)).
+Prometheus, Alertmanager, and Loki stay ClusterIP-only — do not expose them.
 
 Explore logs in Grafana → **Explore** → datasource **Loki** (label filters such as
 `{namespace="family-agile"}` or `{pod=~"vault.*"}`).
@@ -163,13 +166,15 @@ port-forward).
 
    Expect those Applications `Synced`/`Healthy`; Loki, Alloy, and core metrics pods `Running`.
 
-2. **Grafana HTTPS**
+2. **Grafana HTTPS (Tailscale)**
 
    ```bash
-   curl -fsSI https://grafana.localpower.diegobarahona.com | head -3
+   kubectl -n monitoring get ingress grafana-tailscale   # ADDRESS = MagicDNS
+   curl -fsSI "https://grafana.<tailnet>.ts.net/login" | head -3
    ```
 
-   Log in with Vault-sourced admin password; confirm three dashboard layers above.
+   Log in with Vault-sourced admin password from a tailnet device; confirm
+   dashboards. Public `grafana.localpower…` must stop answering after #119.
 
 3. **Prometheus targets**
 
@@ -219,18 +224,20 @@ k8s/platform/metrics/
 ├── helm/alloy-values.yaml                   # Alloy DaemonSet log shipper
 ├── rules/forge-alerts.yaml                  # PrometheusRule A1–A8
 ├── dashboards/forge-overview.json           # Provisioned via ConfigMap label
-├── grafana-ingress.yaml                     # HTTPS via cert-manager + Traefik
+├── grafana-tailscale-ingress.yaml           # Mesh HTTPS via Tailscale operator
 ├── grafana-datasource-loki.yaml             # Grafana sidecar Loki datasource
 ├── externalsecret-*.yaml                    # Vault → Grafana + Alertmanager secrets
 └── kustomization.yaml
 ```
 
 Helm releases: Applications `monitoring`, `loki`, and `alloy`. Git-managed
-rules/ingress/secrets/datasource: Application `monitoring-manifests`. All four are
-declared in `k8s/overlays/root/applications.yaml`.
+rules/ingress/secrets/datasource: Application `monitoring-manifests`. Operator
+for mesh IngressClass: `tailscale-operator` (+ `tailscale-operator-manifests`).
+Declared in `k8s/overlays/root/applications.yaml`.
 
 ## Related
 
+- [docs/runbooks/tailscale-admin-apps.md](../../../docs/runbooks/tailscale-admin-apps.md) — mesh Grafana/Arr
 - [factory/plans/TASK-012.md](../../../factory/plans/TASK-012.md) — design and acceptance
 - [docs/runbooks/operations.md](../../../docs/runbooks/operations.md) — cold-start checks
 - [docs/runbooks/vault.md](../../../docs/runbooks/vault.md) — Vault / ESO

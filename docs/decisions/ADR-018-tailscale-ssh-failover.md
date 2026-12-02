@@ -41,6 +41,15 @@ only.
    stored outside git / in Vault by the operator). Never commit auth keys or
    API tokens.
 
+## Amendment (2026-12-01) — mesh admin HTTP(S)
+
+SSH failover above is unchanged. **Additionally**, Arr admin UIs and Grafana
+are exposed on the tailnet via the **Tailscale Kubernetes Operator**
+(`ingressClassName: tailscale`, GitHub #119) — not host Funnel, not Cloudflare
+public hostnames. Operator OAuth lives in Vault `secret/forge/tailscale`.
+ACLs use `tag:k8s-operator` / `tag:k8s` / `tag:homelab-admin`. Runbook:
+[`docs/runbooks/tailscale-admin-apps.md`](../runbooks/tailscale-admin-apps.md).
+
 ## Operational model
 
 | Mode | Uplink | SSH path | Public HTTPS |

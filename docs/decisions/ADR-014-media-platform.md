@@ -34,7 +34,9 @@ and books) with no paid third-party services. Constraints from the operator:
    → Argo CD Application `media` syncs (ADR-008). No `kubectl apply` of the
    app. Public Ingress is Jellyfin
    (`media.localpower.diegobarahona.com`) and Seerr
-   (`requests.localpower.diegobarahona.com`). Arr UIs stay ClusterIP.
+   (`requests.localpower.diegobarahona.com`). Arr UIs stay ClusterIP for the
+   public edge; operator access is **Tailscale mesh Ingress** (#119 / ADR-018
+   amendment) — never Cloudflare public hostnames.
 4. **Storage.** One hostPath tree on the data disk so downloads and the library
    share a filesystem (atomic hardlink imports). Layout is TRaSH-style
    `/data/media/{movies,tv}` + `/data/torrents/{movies,tv}`.
@@ -75,3 +77,10 @@ URL is unchanged. The workload is named `seerr`. The on-disk directory stays
 `config/jellyseerr` so the first boot migrates the existing files. The Ingress
 object and its TLS secret keep the name `jellyseerr` so the certificate is
 not reissued.
+
+## Amendment (2026-12-01) — Tailscale Arr admin
+
+Arr WebUIs (Radarr / Sonarr / Prowlarr / qBittorrent) remain without Traefik
+public Ingress. They are reachable on Tailscale MagicDNS via the Kubernetes
+Operator (`k8s/apps/media/tailscale-ingress.yaml`). See #119 and
+[`docs/runbooks/tailscale-admin-apps.md`](../runbooks/tailscale-admin-apps.md).

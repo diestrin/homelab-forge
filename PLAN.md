@@ -93,7 +93,7 @@ Highlights:
 | [ADR-014](./docs/decisions/ADR-014-media-platform.md) | Jellyfin + arr media stack | Accepted |
 | [ADR-015](./docs/decisions/ADR-015-s3-storage.md) | Garage S3, public and LAN URLs | Accepted |
 | [ADR-016](./docs/decisions/ADR-016-obico-printer-monitoring.md) | Self-hosted Obico printer monitoring | Accepted |
-| [ADR-018](./docs/decisions/ADR-018-tailscale-ssh-failover.md) | Tailscale SSH failover (hotspot WAN) | Accepted |
+| [ADR-018](./docs/decisions/ADR-018-tailscale-ssh-failover.md) | Tailscale SSH failover + mesh admin HTTP(S) (#119) | Accepted |
 
 ## Accepted answers (formerly open questions)
 

@@ -32,8 +32,9 @@ failover (MagicDNS or Tailscale IP). Do not disable UFW.
 - Runbook: [hotspot-wan-failover.md](./hotspot-wan-failover.md)
 - Install: Nix system-manager (`nix/modules/system/tailscale.nix`) + HM CLI;
   wrappers `security/scripts/install-tailscale.sh`, `security/scripts/ufw-tailscale.sh`
-- Cloudflare Tunnel for public HTTPS during outage is optional follow-on only;
-  not required for Cursor/Claude SSH.
+- Admin UIs (Arr + Grafana): Tailscale Kubernetes Operator mesh Ingress (#119) —
+  [tailscale-admin-apps.md](./tailscale-admin-apps.md). Not Funnel; not public DNS.
+- Cloudflare Tunnel for public HTTPS is #118 (family/demo hosts only).
 
 ## Public ports
 

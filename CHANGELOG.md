@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Tailscale-only Arr admin UIs + Grafana (#119): Kubernetes Operator GitOps
+  (`k8s/platform/tailscale-operator/`, Vault `secret/forge/tailscale`),
+  `ingressClassName: tailscale` for Radarr/Sonarr/Prowlarr/qBittorrent/Grafana,
+  NetworkPolicies, ADR-014/018 amendments, and
+  [`docs/runbooks/tailscale-admin-apps.md`](./docs/runbooks/tailscale-admin-apps.md).
+  OAuth/ACL cutover is operator-led; Funnel stays off.
+
 - Tailscale SSH failover for phone-hotspot WAN (ADR-018): Nix system-manager
   daemon + Home Manager CLI, UFW helper, host-watch allowlists, and
   [`docs/runbooks/hotspot-wan-failover.md`](./docs/runbooks/hotspot-wan-failover.md).
@@ -27,7 +34,7 @@ All notable changes to this project are documented here. The format follows
 - Media platform MVP (ADR-014): Jellyfin with Intel QSV and public HTTPS, plus an
   internal Prowlarr / Radarr / Sonarr / qBittorrent / Jellyseerr acquisition stack.
 - Jellyseerr on `https://requests.localpower.diegobarahona.com`. Arr UIs stay
-  ClusterIP.
+  ClusterIP (later: Tailscale mesh Ingress — #119).
 - Cluster-internal FlareSolverr (`media` namespace) so Prowlarr can use it as
   an indexer proxy. No Ingress.
 

@@ -47,10 +47,15 @@ defaultRules:
     kubeSchedulerAlerting: false
     kubeSchedulerRecording: false
 
-# Public Grafana (only monitoring UI exposed). Slack title links and AM externalUrl
-# point here — Alertmanager itself stays ClusterIP / no Ingress.
+# Mesh-only Grafana (#119). Slack title links and AM externalUrl use the
+# Tailscale MagicDNS name from Ingress grafana-tailscale (tls host `grafana`).
+# After first sync, confirm ADDRESS with:
+#   kubectl -n monitoring get ingress grafana-tailscale
+# Then set this URL to https://grafana.<tailnet>.ts.net/alerting/list (no angle
+# brackets). Placeholder keeps ntfy working; Slack buttons need the real host.
+# Alertmanager itself stays ClusterIP / no public Ingress.
 # Anchor-only helpers (not chart settings).
-grafanaAlertingUrl: &grafanaAlertingUrl https://grafana.localpower.diegobarahona.com/alerting/list
+grafanaAlertingUrl: &grafanaAlertingUrl https://grafana.example-tailnet.ts.net/alerting/list
 
 # Shared Slack attachment for critical + warning receivers (description + labels,
 # not summary-only; title links to Grafana Alerting).

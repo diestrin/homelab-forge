@@ -227,8 +227,8 @@ spec:
       - CreateNamespace=false
       - ServerSideApply=true
 ---
-# Grafana ingress, ExternalSecrets, dashboards, PrometheusRule alerts, Loki datasource.
-# Sync-wave 1: PrometheusRules need monitoring.coreos.com/v1 from the Helm release.
+# Grafana Tailscale Ingress, ExternalSecrets, dashboards, PrometheusRule alerts,
+# Loki datasource. Sync-wave 1: PrometheusRules need monitoring.coreos.com/v1.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -252,3 +252,61 @@ spec:
     automated:
       prune: true
       selfHeal: true
+---
+# Tailscale operator prerequisites: namespace, Vault→ESO OAuth Secret, NetworkPolicies.
+# Sync before the Helm release so operator-oauth exists (GitHub #119).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tailscale-operator-manifests
+  namespace: forge-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/diestrin/homelab-forge.git
+    targetRevision: main
+    path: k8s/platform/tailscale-operator
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tailscale
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+# Tailscale Kubernetes Operator Helm chart — mesh IngressClass for admin UIs.
+# OAuth from Secret operator-oauth (ExternalSecret). Pin matches host Tailscale.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tailscale-operator
+  namespace: forge-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  sources:
+    - repoURL: https://pkgs.tailscale.com/helmcharts
+      chart: tailscale-operator
+      targetRevision: "1.104.7"
+      helm:
+        releaseName: operator
+        valueFiles:
+          - $values/k8s/platform/tailscale-operator/helm/values.yaml
+    - repoURL: https://github.com/diestrin/homelab-forge.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tailscale
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

@@ -64,12 +64,15 @@ Cursor My Machines (ADR-012). Historical records below for reference.
 
 ## WAN failover (ADR-018)
 
-- Primary WAN: No-IP → home router port-forward → NUC (SSH/HTTPS).
+- Primary WAN: No-IP → home router port-forward → NUC (SSH/HTTPS); public HTTPS
+  migrates to Cloudflare Tunnel (#118).
 - Secondary SSH path: Tailscale (MagicDNS / Tailscale IP) when the NUC is on a
   phone hotspot or ISP port-forwards are unreachable. Installed with **Nix**
   (system-manager daemon + Home Manager CLI); UFW via `ufw-tailscale.sh` —
   never disable UFW.
-- Cloudflare Tunnel for public HTTPS during outage: deferred unless required.
+- Mesh admin HTTP(S): Arr UIs + Grafana via Tailscale Kubernetes Operator
+  (#119) — not public Ingress. Runbook:
+  [runbooks/tailscale-admin-apps.md](./runbooks/tailscale-admin-apps.md).
 - Runbook: [runbooks/hotspot-wan-failover.md](./runbooks/hotspot-wan-failover.md).
 
 ## Implications

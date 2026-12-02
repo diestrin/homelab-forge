@@ -68,7 +68,12 @@ vault kv patch secret/forge/cloudflare api_token='…'
 
 cd terraform/edge
 cp terraform.tfvars.example terraform.tfvars   # set cloudflare_zone_id
+
+# MUST source (do not run as ./scripts/vault-env.sh). Missing api_token only
+# warns — it must not close the terminal. The helper restores shell options so
+# it cannot leave `set -e` on your interactive session.
 source ./scripts/vault-env.sh
+
 terraform init
 ./scripts/import.sh
 ```

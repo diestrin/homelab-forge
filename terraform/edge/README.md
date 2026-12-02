@@ -53,7 +53,8 @@ Do **not** publish Arr, Grafana, Vault, or Argo on this tunnel.
 | --- | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | `secret/forge/cloudflare` → `api_token` | Terraform Cloudflare provider |
 | (k8s only) | `secret/forge/cloudflare` → `tunnel_token` | `cloudflared` ExternalSecret |
-| `TAILSCALE_OAUTH_CLIENT_ID` / `_SECRET` | `secret/forge/tailscale` → `oauth_client_id` / `oauth_client_secret` | Terraform Tailscale provider (+ k8s operator) |
+| `TAILSCALE_OAUTH_CLIENT_ID` / `_SECRET` | **`secret/forge/tailscale-terraform`** (preferred) → `oauth_client_id` / `oauth_client_secret` | Terraform Tailscale provider / ACL (`policy_file`) |
+| (k8s only) | `secret/forge/tailscale` | Kubernetes Operator OAuth — **not** enough for ACL import |
 
 Create the Cloudflare API token **before** storing it (exact dashboard permissions below).
 Then:
@@ -163,10 +164,26 @@ Legacy scope name `acl` / `acl:read` is equivalent on older credentials; prefer
 `policy_file` on new trust credentials.
 
 **Recommended:** create a **separate** OAuth client for Terraform (e.g.
-`homelab-forge-terraform-edge`) with `policy_file` + companions above, store it
-in Vault under a TF-specific path or carefully extend `secret/forge/tailscale`
-without breaking the k8s operator client (`tag:k8s-operator` +
-`devices:core` / `auth_keys` / `services`). Do not enable Funnel-related scopes.
+`homelab-forge-terraform-edge`) with `policy_file` + companions above, and store
+it at **`secret/forge/tailscale-terraform`** (keep `secret/forge/tailscale` for
+the k8s operator: `tag:k8s-operator` + `devices:core` / `auth_keys` /
+`services`). Do not enable Funnel-related scopes.
+
+`scripts/vault-env.sh` **auto-detects** `secret/forge/tailscale-terraform` when
+that secret exists (and reloads OAuth from it so a prior operator `source` does
+not stick). Override or fall back:
+
+```bash
+# Force a path (optional)
+export FORGE_VAULT_TAILSCALE_PATH=secret/forge/tailscale-terraform
+
+# If you previously sourced the operator client into this shell:
+unset TAILSCALE_OAUTH_CLIENT_ID TAILSCALE_OAUTH_CLIENT_SECRET
+source ./scripts/vault-env.sh
+```
+
+Without `tailscale-terraform`, vault-env falls back to `secret/forge/tailscale`
+and prints a warning — ACL import will HTTP 404 until the TF secret exists.
 
 ## State backend
 

@@ -81,7 +81,7 @@ Slack + Cursor SDK (ADR-009):
 | `cloudflare/cloudflared-token` | `secret/forge/cloudflare` (`tunnel_token`) | Cloudflare Tunnel connector (#118) |
 | `tailscale/operator-oauth` | `secret/forge/tailscale` (`oauth_client_id`, `oauth_client_secret`) | Tailscale Kubernetes Operator (#119) |
 | *(Terraform env, not ESO)* | `secret/forge/cloudflare` (`api_token`) | `terraform/edge` Cloudflare provider (ADR-019) |
-| *(Terraform env, not ESO)* | `secret/forge/tailscale` (same OAuth fields; ACL scopes as needed) | `terraform/edge` Tailscale provider (ADR-019) |
+| *(Terraform env, not ESO)* | `secret/forge/tailscale-terraform` (`oauth_client_id`, `oauth_client_secret`, `policy_file` scopes) | `terraform/edge` Tailscale provider / ACL (ADR-019; auto via `vault-env.sh`) |
 
 Family Agile sync reads
 `secret/family-agile/notion` (`token`) and `secret/family-agile/habitica`

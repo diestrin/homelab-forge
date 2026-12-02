@@ -67,7 +67,28 @@ if ! command -v vault >/dev/null 2>&1; then
 fi
 
 CF_PATH="${FORGE_VAULT_CLOUDFLARE_PATH:-secret/forge/cloudflare}"
-TS_PATH="${FORGE_VAULT_TAILSCALE_PATH:-secret/forge/tailscale}"
+
+# Tailscale Vault path for Terraform (ACL needs policy_file scopes).
+# Prefer secret/forge/tailscale-terraform when present so a prior `source` that
+# loaded the k8s operator client (secret/forge/tailscale) does not break ACL.
+# Override anytime: export FORGE_VAULT_TAILSCALE_PATH=secret/forge/…
+_forge_ve_ts_default="secret/forge/tailscale"
+_forge_ve_ts_tf="secret/forge/tailscale-terraform"
+if [[ -n "${FORGE_VAULT_TAILSCALE_PATH:-}" ]]; then
+  TS_PATH="${FORGE_VAULT_TAILSCALE_PATH}"
+  echo "Tailscale Vault path: ${TS_PATH} (FORGE_VAULT_TAILSCALE_PATH)" >&2
+elif vault kv get -field=oauth_client_id "${_forge_ve_ts_tf}" >/dev/null 2>&1; then
+  TS_PATH="${_forge_ve_ts_tf}"
+  echo "Tailscale Vault path: ${TS_PATH} (auto-detected TF OAuth; ACL-capable)" >&2
+else
+  TS_PATH="${_forge_ve_ts_default}"
+  echo "Tailscale Vault path: ${TS_PATH} (k8s operator default)" >&2
+  echo "  WARNING: operator OAuth (devices:core auth_keys services) cannot read ACLs" >&2
+  echo "  (import.sh gets HTTP 404). Store a policy_file-scoped client at" >&2
+  echo "  ${_forge_ve_ts_tf} or: export FORGE_VAULT_TAILSCALE_PATH=${_forge_ve_ts_tf}" >&2
+  echo "  Then: unset TAILSCALE_OAUTH_CLIENT_ID TAILSCALE_OAUTH_CLIENT_SECRET && source again." >&2
+fi
+unset _forge_ve_ts_default _forge_ve_ts_tf
 
 # Cloudflare: prefer api_token; fall back to env. Missing api_token = warn only.
 if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
@@ -96,31 +117,37 @@ else
   echo "tunnel_token: missing in ${CF_PATH} (needed by k8s cloudflared, not by Terraform)" >&2
 fi
 
-if [[ -z "${TAILSCALE_OAUTH_CLIENT_ID:-}" ]]; then
-  _forge_ve_ts_id=""
-  if _forge_ve_ts_id="$(vault kv get -field=oauth_client_id "${TS_PATH}" 2>/dev/null)"; then
-    export TAILSCALE_OAUTH_CLIENT_ID="${_forge_ve_ts_id}"
-    echo "TAILSCALE_OAUTH_CLIENT_ID: loaded from ${TS_PATH}" >&2
-  else
-    echo "TAILSCALE_OAUTH_CLIENT_ID: missing in ${TS_PATH} (warning only)" >&2
-  fi
-  unset _forge_ve_ts_id
+# Always (re)load from the resolved Vault path so a stale operator client left
+# in the environment does not win over secret/forge/tailscale-terraform.
+_forge_ve_ts_id=""
+if _forge_ve_ts_id="$(vault kv get -field=oauth_client_id "${TS_PATH}" 2>/dev/null)"; then
+  _forge_ve_ts_id="${_forge_ve_ts_id//$'\r'/}"
+  _forge_ve_ts_id="${_forge_ve_ts_id//$'\n'/}"
+  export TAILSCALE_OAUTH_CLIENT_ID="${_forge_ve_ts_id}"
+  echo "TAILSCALE_OAUTH_CLIENT_ID: loaded from ${TS_PATH}" >&2
+else
+  echo "TAILSCALE_OAUTH_CLIENT_ID: missing in ${TS_PATH} (warning only)" >&2
 fi
+unset _forge_ve_ts_id
 
-if [[ -z "${TAILSCALE_OAUTH_CLIENT_SECRET:-}" ]]; then
-  _forge_ve_ts_sec=""
-  if _forge_ve_ts_sec="$(vault kv get -field=oauth_client_secret "${TS_PATH}" 2>/dev/null)"; then
-    export TAILSCALE_OAUTH_CLIENT_SECRET="${_forge_ve_ts_sec}"
-    echo "TAILSCALE_OAUTH_CLIENT_SECRET: loaded from ${TS_PATH}" >&2
-  else
-    echo "TAILSCALE_OAUTH_CLIENT_SECRET: missing in ${TS_PATH} (warning only)" >&2
-  fi
-  unset _forge_ve_ts_sec
+_forge_ve_ts_sec=""
+if _forge_ve_ts_sec="$(vault kv get -field=oauth_client_secret "${TS_PATH}" 2>/dev/null)"; then
+  _forge_ve_ts_sec="${_forge_ve_ts_sec//$'\r'/}"
+  _forge_ve_ts_sec="${_forge_ve_ts_sec//$'\n'/}"
+  export TAILSCALE_OAUTH_CLIENT_SECRET="${_forge_ve_ts_sec}"
+  echo "TAILSCALE_OAUTH_CLIENT_SECRET: loaded from ${TS_PATH}" >&2
+else
+  echo "TAILSCALE_OAUTH_CLIENT_SECRET: missing in ${TS_PATH} (warning only)" >&2
 fi
+unset _forge_ve_ts_sec
 
-echo "Tailscale ACL needs OAuth scope policy_file (Write) plus companions" >&2
-echo "  devices:core:read and devices:posture_attributes (see README)." >&2
-echo "Operator client scopes devices:core auth_keys services alone are not enough." >&2
+if [[ "${TS_PATH}" == "secret/forge/tailscale" ]]; then
+  echo "Tailscale ACL needs OAuth scope policy_file (Write) plus companions" >&2
+  echo "  devices:core:read and devices:posture_attributes (see README)." >&2
+  echo "Operator client scopes devices:core auth_keys services alone are not enough." >&2
+else
+  echo "Using TF Tailscale OAuth from ${TS_PATH} (expect policy_file for ACL import)." >&2
+fi
 
 if [[ -n "${EDGE_ENV_FILE:-}" ]]; then
   umask 077

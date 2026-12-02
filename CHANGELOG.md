@@ -6,13 +6,6 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Changed
-
-- Public apps cut over to **single-label** hostnames for Universal SSL:
-  `media` / `requests` / `obico` / `gbrain` / `s3` / `s3-lan`.diegobarahona.com
-  (keep `localpower`). Terraform edge DNS+tunnel and Traefik Ingress/app URLs
-  updated; legacy `*.localpower…` multi-label names dropped.
-
 ### Added
 
 - Terraform edge root (`terraform/edge/`, ADR-019): Cloudflare Tunnel +
@@ -66,6 +59,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Public apps cut over to **single-label** hostnames for Universal SSL:
+  `media` / `requests` / `obico` / `gbrain` / `s3` / `s3-lan`.diegobarahona.com
+  (keep `localpower`). Terraform edge DNS+tunnel and Traefik Ingress/app URLs
+  updated; legacy `*.localpower…` multi-label names dropped.
 - Bump host Tailscale via Nix: overlay `tailscale` from `nixpkgs-unstable`
   (1.102.4 → 1.104.7) into Home Manager and system-manager so the CLI and
   `tailscaled` match. `nixpkgs-unstable` lock advanced; `nixos-25.05` / Home

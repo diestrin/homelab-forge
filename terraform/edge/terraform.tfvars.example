@@ -1,0 +1,20 @@
+# Copy to terraform.tfvars (gitignored) or pass -var / TF_VAR_*.
+# Never put API tokens in this file — use env / scripts/vault-env.sh.
+
+cloudflare_account_id = "884d9115d0b7a1175c0712d86f23ec37"
+cloudflare_zone_id    = "2adc13655cd74a4af1bd4d8beef34630" # diegobarahona.com Overview
+cloudflare_zone_name  = "diegobarahona.com"
+
+tunnel_id   = "cff7eb98-4b08-439b-80ae-84315c4f1676"
+tunnel_name = "homelab-forge-public"
+
+# DNS record IDs (cutover 2026-12-02). Unmanaged: *.localpower wildcard.
+dns_record_ids = {
+  "localpower.diegobarahona.com" = "c3282cbef275bddf02a1cdb16dc70d1b"
+  "media.diegobarahona.com"      = "736fc78fae44131375b135d6f01a535f"
+  "requests.diegobarahona.com"   = "f10126abf33769cccb073b24da7ce042"
+  "obico.diegobarahona.com"      = "523f0e04ed75f1c5eb9359871f0ca30d"
+  "gbrain.diegobarahona.com"     = "2136cb6ca52afcb49a65105c15d76599"
+  "s3.diegobarahona.com"         = "c0d966582841da291b2da8c11a4119c0"
+  "s3-lan.diegobarahona.com"     = "9b38d3eeae48d357c4927f9c73f9224d"
+}

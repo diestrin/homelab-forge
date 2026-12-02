@@ -6,7 +6,7 @@ media on `local-path` PVCs on the data disk.
 
 | Who | URL |
 | --- | --- |
-| Printers, browsers, mobile app | `https://obico.localpower.diegobarahona.com` |
+| Printers, browsers, mobile app | `https://obico.diegobarahona.com` |
 | Operator (admin, bootstrap) | `kubectl -n obico port-forward svc/obico-web 3334` → `http://localhost:3334` |
 | Pods in the cluster | `http://obico-web.obico.svc:3334` |
 
@@ -44,7 +44,7 @@ secrets and its `migrate` init container fails.
    unset OBICO_DB_PASSWORD
    ```
 
-3. Public DNS: `obico.localpower.diegobarahona.com` → the same DDNS target as
+3. Public DNS: `obico.diegobarahona.com` → the same DDNS target as
    the other forge names. Only #74 needs it, but adding it now gives it time to
    propagate.
 
@@ -97,7 +97,7 @@ The steps below use `manage.py`, so nobody signs in with the default account.
    User.objects.filter(email='root@example.com').delete()
 
    site = Site.objects.get(domain='localhost:3334')
-   site.domain = site.name = 'obico.localpower.diegobarahona.com'
+   site.domain = site.name = 'obico.diegobarahona.com'
    site.save()
 
    print('superusers:', list(User.objects.filter(is_superuser=True).values_list('email', flat=True)))
@@ -149,9 +149,9 @@ issuance takes a minute or two.
 Then run these from the LAN, and again from mobile data:
 
 ```bash
-curl -s https://obico.localpower.diegobarahona.com/admin/; echo    # Forbidden
-curl -s http://obico.localpower.diegobarahona.com/admin/; echo     # Forbidden
-curl -s -o /dev/null -w '%{http_code}\n' https://obico.localpower.diegobarahona.com/hc/   # 200
+curl -s https://obico.diegobarahona.com/admin/; echo    # Forbidden
+curl -s http://obico.diegobarahona.com/admin/; echo     # Forbidden
+curl -s -o /dev/null -w '%{http_code}\n' https://obico.diegobarahona.com/hc/   # 200
 ```
 
 The `/admin/` body must be Traefik's plain-text `Forbidden`. An HTML 403 page
@@ -169,7 +169,7 @@ Traefik passes the upgrade through:
 curl -s -o /dev/null -w '%{http_code}\n' --http1.1 \
   -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
   -H 'Sec-WebSocket-Version: 13' -H "Sec-WebSocket-Key: $(openssl rand -base64 16)" \
-  https://obico.localpower.diegobarahona.com/ws/dev/   # 403
+  https://obico.diegobarahona.com/ws/dev/   # 403
 ```
 
 `403` is Obico refusing a printer handshake without a printer token, which
@@ -177,7 +177,7 @@ proves the upgrade reached Daphne. `502` or `504` means Traefik cannot reach the
 web pod, and `400` means the upgrade headers were lost. A long-lived session is
 confirmed in #75, when a linked printer stays online.
 
-Last, sign in at `https://obico.localpower.diegobarahona.com` from mobile data.
+Last, sign in at `https://obico.diegobarahona.com` from mobile data.
 
 ## Upgrades
 

@@ -32,6 +32,9 @@ class Rutinas:
     CATEGORIA = "Categoría"
     HABITICA_TASK_ID = "Habitica Task ID"
     HABITICA_TIPO = "Habitica tipo"
+    #: "Habitica tipo" option that keeps a routine out of Habitica entirely:
+    #: it still generates Agenda occurrences, but is never mirrored (ADR-64).
+    HABITICA_TIPO_NINGUNO = "ninguno"
     VIGENTE_DESDE = "Vigente desde"
     VIGENTE_HASTA = "Vigente hasta"
     PROYECTO = "Proyecto"
@@ -75,7 +78,7 @@ class Tareas:
     ASIGNADA_POR = "Asignada por"
     HABITICA_TASK_ID = "Habitica Task ID"
     FECHA_LIMITE = "Fecha límite"
-    #: Explicit opt-in to the points economy (ADR-55). Without it a Tarea is
+    #: Explicit opt-in to the points economy (ADR-54). Without it a Tarea is
     #: plain backlog: never mirrored to Habitica, never paid.
     ECONOMIA = "Economía"
 

@@ -116,7 +116,7 @@ jobs:
           set -euo pipefail
           export PREVIEW_PR_NUMBER=42
           export PREVIEW_IMAGE=ghcr.io/example/forge-site:pr-42-deadbeef
-          export PREVIEW_HOST=pr-42.localpower.diegobarahona.com
+          export PREVIEW_HOST=pr-42.diegobarahona.com
           export PREVIEW_BRANCH=factory/example-branch
           rendered="$(./k8s/preview/forge-site/render.sh)"
           echo "${rendered}" | ./kubeconform -strict -ignore-missing-schemas -summary

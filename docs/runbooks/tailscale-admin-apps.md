@@ -41,8 +41,12 @@ GitOps will not become Healthy until these exist:
 
 ### 1. ACL tags and grants
 
-In [Tailscale Access controls](https://login.tailscale.com/admin/acls), merge
-(do not replace unrelated rules):
+Desired tags/grants live in [`terraform/edge/acl.hujson`](../../terraform/edge/acl.hujson)
+([ADR-019](../decisions/ADR-019-terraform-edge.md)). Import the live policy
+before apply (`terraform import tailscale_acl.tailnet acl`) — the resource
+**replaces the whole policy file**. Until Terraform owns it, merge the same
+block in [Tailscale Access controls](https://login.tailscale.com/admin/acls)
+(do not wipe unrelated rules):
 
 ```json
 {
@@ -63,6 +67,12 @@ In [Tailscale Access controls](https://login.tailscale.com/admin/acls), merge
 
 Tighten `src` later to specific devices or a `tag:family-ops` if needed.
 Do **not** add Funnel `nodeAttrs` for `tag:k8s` / `tag:homelab-admin`.
+
+Terraform ACL import/apply needs Trust credential **Policy file → Write**
+(`policy_file`) plus companions `devices:core:read` and
+`devices:posture_attributes` (see [`terraform/edge/README.md`](../../terraform/edge/README.md)).
+The k8s operator scopes (`devices:core`, `auth_keys`, `services`) alone cannot
+import/apply ACLs — prefer a separate TF OAuth client in Vault.
 
 ### 2. OAuth client
 
@@ -120,6 +130,11 @@ you intentionally revert #119.
 Arr apps may restrict remote access until Authentication is Forms (or similar)
 in each UI. First login may still use port-forward if auth blocks the proxy
 Host header — then enable Forms auth and retest MagicDNS HTTPS.
+
+Sonarr also enforces ASP.NET **Allowed Hosts**. A value like `127.0.0.1`
+makes MagicDNS return **400 Invalid Hostname** even when the Ingress and pod
+are healthy. GitOps sets `SONARR__SERVER__ALLOWEDHOSTS=*`; keep Forms auth
+enabled so the tailnet remains the access boundary.
 
 ## host-watch
 

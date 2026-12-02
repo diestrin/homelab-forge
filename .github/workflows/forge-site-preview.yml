@@ -58,7 +58,7 @@ jobs:
     env:
       PREVIEW_PR_NUMBER: ${{ github.event.pull_request.number }}
       PREVIEW_IMAGE: ghcr.io/diestrin/homelab-forge/forge-site:pr-${{ github.event.pull_request.number }}-${{ github.sha }}
-      PREVIEW_HOST: pr-${{ github.event.pull_request.number }}.localpower.diegobarahona.com
+      PREVIEW_HOST: pr-${{ github.event.pull_request.number }}.diegobarahona.com
       PREVIEW_BRANCH: ${{ github.head_ref }}
     steps:
       - uses: actions/checkout@v7
@@ -85,7 +85,7 @@ jobs:
         with:
           script: |
             const pr = context.payload.pull_request.number;
-            const url = `https://pr-${pr}.localpower.diegobarahona.com/`;
+            const url = `https://pr-${pr}.diegobarahona.com/`;
             const image = `ghcr.io/diestrin/homelab-forge/forge-site:pr-${pr}-${context.sha}`;
             const marker = '<!-- forge-site-preview -->';
             const body = [

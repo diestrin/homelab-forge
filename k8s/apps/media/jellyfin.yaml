@@ -57,7 +57,7 @@ spec:
                 name: media-common
           env:
             - name: JELLYFIN_PublishedServerUrl
-              value: https://media.localpower.diegobarahona.com
+              value: https://media.diegobarahona.com
           ports:
             - name: http
               containerPort: 8096

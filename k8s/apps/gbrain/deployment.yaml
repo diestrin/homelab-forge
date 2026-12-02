@@ -41,7 +41,7 @@ spec:
             - name: GBRAIN_HOME
               value: /data
             - name: GBRAIN_PUBLIC_URL
-              value: https://gbrain.localpower.diegobarahona.com
+              value: https://gbrain.diegobarahona.com
             - name: GBRAIN_HTTP_TRUST_PROXY
               value: "1"
             - name: PG_PASSWORD

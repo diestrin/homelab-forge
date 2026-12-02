@@ -23,9 +23,10 @@ touch Argo-managed Applications (`forge-site`, `forge-root`, platform leaves).
 
 ### 1. DNS
 
-Preview hostnames use `pr-<n>.localpower.diegobarahona.com`. Prefer a wildcard
-record `*.localpower.diegobarahona.com` → NUC public IP (same path as
-[`docs/runbooks/network-exposure.md`](../../docs/runbooks/network-exposure.md)).
+Preview hostnames use `pr-<n>.diegobarahona.com` (single-label / Universal SSL).
+Prefer explicit proxied CNAMEs → Cloudflare Tunnel (same as family apps; see
+[`terraform/edge`](../../terraform/edge/) / ADR-019), not a zone-wide
+`*.diegobarahona.com` wildcard.
 
 ### 2. GitHub runner registration token
 

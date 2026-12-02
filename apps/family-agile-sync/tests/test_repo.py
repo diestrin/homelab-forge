@@ -228,7 +228,7 @@ def test_row_without_tipo_de_entrada_keeps_paying_as_before():
     assert len(events) == 1
 
 
-# --- Economía is the explicit switch (ADR-55) ------------------------------
+# --- Economía is the explicit switch (ADR-54) ------------------------------
 
 
 def test_approved_tarea_outside_the_economy_never_pays():

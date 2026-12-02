@@ -23,7 +23,7 @@ engine requires. Swapping its image to Debian would risk the other databases on 
    (`--no-embedding`), against a **dedicated `pgvector/pgvector:0.8.0-pg16`**
    Deployment (`gbrain-postgres`) with data on the data disk at
    `/media/diestrin/data/forge/gbrain-pg`. Only gbrain may reach it (NetworkPolicy).
-3. Expose through Traefik at `gbrain.localpower.diegobarahona.com` with
+3. Expose through Traefik at `gbrain.diegobarahona.com` with
    cert-manager TLS. Auth is GBrain's own OAuth/bearer tokens; owner credential
    `GBRAIN_ADMIN_BOOTSTRAP_TOKEN` comes from Vault `secret/forge/gbrain`.
 4. Default-deny NetworkPolicies; egress limited to DNS and HTTPS (unused while keyless).

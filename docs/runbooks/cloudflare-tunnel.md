@@ -143,6 +143,25 @@ HA only.
 `cloudflared` and Cloudflare peer orgs for any future host-side connector.
 Never disable UFW for the tunnel (outbound only).
 
+## Troubleshooting
+
+### HTTP 502 with `dial tcp …:80: connect: connection refused`
+
+Cloudflare edge returns 502 when `cloudflared` cannot open the origin. Confirm:
+
+1. Public hostname service URL is
+   `http://traefik.kube-system.svc.cluster.local:80`.
+2. `kubectl -n cloudflare logs -l app.kubernetes.io/name=cloudflared` shows the
+   dial error (not an Ingress/app 5xx).
+3. NetworkPolicy `cloudflare/allow-egress-traefik` allows Traefik **targetPorts**
+   `8000`/`8443` (and Service ports `80`/`443`). k3s evaluates egress after
+   kube-proxy DNAT; allowing only `:80`/`:443` REJECTs the post-DNAT flow to
+   Traefik’s container ports and surfaces as connection refused.
+
+From a debug pod labeled like `cloudflared`, curl with
+`Host: localpower.diegobarahona.com` to the Traefik Service should return 200
+once the policy is correct.
+
 ## Related
 
 - [network-exposure.md](./network-exposure.md) — WAN / dual-path posture

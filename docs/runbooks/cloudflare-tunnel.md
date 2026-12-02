@@ -1,0 +1,152 @@
+# Cloudflare Tunnel (public HTTPS)
+
+Expose public Ingress hostnames through **Cloudflare Tunnel** to in-cluster
+**Traefik**, with HTTPS at the Cloudflare edge. Steady-state deploy is GitOps
+(ADR-008). Related: GitHub #118, hybrid access plan, ADR-003 amendment.
+
+> **Secrets:** Never commit tunnel tokens, API tokens, or account ids. Store the
+> tunnel token in Vault only (`secret/forge/cloudflare`).
+
+## Target path
+
+```text
+Internet → Cloudflare edge (HTTPS) → Cloudflare Tunnel
+  → cloudflared (namespace cloudflare)
+  → http://traefik.kube-system.svc.cluster.local:80
+  → existing Ingress / NetworkPolicies / middlewares
+```
+
+**TLS model (chosen for #118):** edge TLS + **HTTP origin** to Traefik `web`.
+Browsers see Cloudflare Universal SSL. Keep Let’s Encrypt / HTTP-01 during
+dual-path (router 80/443 still open). After WAN ports close (#120), HTTP-01
+renewals for migrated hosts will fail — that is expected; edge certs remain
+authoritative. Origin CA or DNS-01 is a later option if end-to-end TLS inside
+the tunnel is required.
+
+## Public inventory (tunnel hostnames)
+
+Configure these as Zero Trust **Public hostnames** on the same tunnel (service
+URL for each: `http://traefik.kube-system.svc.cluster.local:80`):
+
+| Hostname | App |
+| --- | --- |
+| `localpower.diegobarahona.com` | forge-site (canary first) |
+| `media.localpower.diegobarahona.com` | Jellyfin |
+| `requests.localpower.diegobarahona.com` | Seerr |
+| `obico.localpower.diegobarahona.com` | Obico (non-admin; Traefik middleware still denies `/admin`) |
+| `gbrain.localpower.diegobarahona.com` | gbrain |
+| `s3.localpower.diegobarahona.com` | Garage public API |
+| `*.localpower.diegobarahona.com` | PR previews (`pr-<n>...`) + other subdomains |
+
+Do **not** publish Arr UIs, Vault, Argo CD, or `s3.lan...` on this tunnel.
+`grafana.localpower.diegobarahona.com` remains on public Ingress until #119
+moves it to Tailscale — avoid cutting its DNS to the tunnel if you want it
+mesh-only early; otherwise it will also be reachable via the wildcard.
+
+## Operator steps (human — account / DNS / Vault)
+
+Agents stop here for anything that needs Cloudflare login, API tokens, or
+registrar/DNS changes. Exact checklist:
+
+### A. Zone on Cloudflare (required for proxied HTTPS)
+
+Today public names CNAME to No-IP / home WAN. Tunnel edge HTTPS needs the
+names on a **Cloudflare zone** (orange-cloud / proxied), typically by adding
+`diegobarahona.com` to the Cloudflare account and updating registrar
+nameservers (or an equivalent supported partial setup).
+
+1. Log in to the Cloudflare dashboard for the account that will own the tunnel.
+2. Add or select the zone for `diegobarahona.com` (or the zone that holds
+   `localpower...` records).
+3. Complete nameserver cutover at the registrar if this is a new zone on CF.
+4. Wait until the zone is **Active**.
+
+### B. Create the tunnel and mint the token
+
+1. Cloudflare dashboard → **Zero Trust** → **Networks** → **Tunnels** →
+   **Create a tunnel**.
+2. Name it e.g. `homelab-forge-public` (remotely managed).
+3. Choose **Docker** as the connector environment.
+4. **Copy only the tunnel token** (`eyJ...`) — not the full install command.
+5. Leave the tab open; public hostnames can be added next.
+
+### C. Store the token in Vault (never git)
+
+On `localpower` (Vault unsealed; see [vault.md](./vault.md)):
+
+```bash
+kubectl -n forge-system port-forward svc/vault 8200:8200 &
+export VAULT_ADDR=http://127.0.0.1:8200
+export VAULT_TOKEN="$(cat /media/diestrin/data/secrets/vault/root.token)"
+
+# Paste the token interactively; do not put it in shell history files or git.
+vault kv put secret/forge/cloudflare tunnel_token='PASTE_TOKEN_HERE'
+```
+
+Confirm ExternalSecret after Argo syncs Application `cloudflare-tunnel`:
+
+```bash
+kubectl -n cloudflare get externalsecret cloudflared-token
+kubectl -n cloudflare get secret cloudflared-token
+kubectl -n cloudflare rollout status deploy/cloudflared
+kubectl -n cloudflare logs -l app.kubernetes.io/name=cloudflared --tail=50
+```
+
+Expect connectors **Healthy** in the Zero Trust tunnel UI.
+
+### D. Public hostnames (origin = Traefik HTTP)
+
+In the tunnel’s **Public Hostname** tab, add routes (canary first):
+
+| Hostname | Service |
+| --- | --- |
+| `localpower.diegobarahona.com` | `http://traefik.kube-system.svc.cluster.local:80` |
+| then media / requests / obico / gbrain / s3 | same service |
+| `*.localpower.diegobarahona.com` | same service (PR previews) |
+
+Keep the original **Host** header (default). Do not point origins at individual
+ClusterIP app Services — Traefik must remain the in-cluster router.
+
+### E. DNS canary then migrate
+
+1. **Canary:** change only `localpower.diegobarahona.com` to a **proxied**
+   CNAME → `<tunnel-id>.cfargotunnel.com` (Zero Trust can create this when the
+   zone is on Cloudflare).
+2. Verify from **phone LTE** (not home LAN):
+   `curl -sI https://localpower.diegobarahona.com` → HTTP 200; certificate is
+   Cloudflare / correct hostname.
+3. Leave router 80/443 forwards open (dual-path).
+4. Migrate remaining public names the same way; verify Jellyfin playback,
+   Chromecast, Seerr, Obico websockets, Garage, a PR preview host.
+5. Do **not** close router WAN ports in this issue — that is #120.
+
+### F. Rollback
+
+1. Point the hostname CNAME/A back to the previous No-IP / home path.
+2. Scale connectors down if needed:
+   `kubectl -n cloudflare scale deploy/cloudflared --replicas=0`
+3. Traefik + router path stays valid until #120.
+
+## GitOps layout
+
+| Path | Role |
+| --- | --- |
+| `k8s/platform/cloudflare-tunnel/` | Namespace, ExternalSecret, NetworkPolicies, Deployment |
+| `k8s/overlays/root/applications.yaml` | Application `cloudflare-tunnel` |
+
+Pin `cloudflare/cloudflared:<tag>`; `--no-autoupdate`. Two replicas for connector
+HA only.
+
+## host-watch
+
+`cloudflared` runs in-cluster (seen via `containerd`). Allowlist includes
+`cloudflared` and Cloudflare peer orgs for any future host-side connector.
+Never disable UFW for the tunnel (outbound only).
+
+## Related
+
+- [network-exposure.md](./network-exposure.md) — WAN / dual-path posture
+- [forge-site-preview.md](./forge-site-preview.md) — wildcard previews
+- [media.md](./media.md) — family public URLs unchanged
+- [vault.md](./vault.md) — Vault access / ESO
+- [gitops.md](./gitops.md) — merge → Argo

@@ -1,8 +1,9 @@
 # Hotspot WAN failover (Tailscale SSH)
 
 Secondary WAN path when home ISP is down: put the NUC on a phone hotspot and
-reach it with **plain SSH over Tailscale** (ADR-018). Cloudflare Tunnel for
-public HTTPS is **out of scope** here.
+reach it with **plain SSH over Tailscale** (ADR-018). Public HTTPS during
+outage uses the outbound **Cloudflare Tunnel** once DNS is cut over — see
+[cloudflare-tunnel.md](./cloudflare-tunnel.md).
 
 Public redaction: do not put auth keys, Tailscale API tokens, or home router
 details in git. Private inventory stays under
@@ -125,7 +126,7 @@ Never `ufw disable` to “fix” Tailscale or hotspot networking.
 
 ## Out of scope
 
-- Cloudflare Tunnel / Access for SSH
+- Cloudflare Tunnel / Access for **SSH** (HTTPS-only tunnel is #118)
 - Restoring `*.localpower.diegobarahona.com` on hotspot CGNAT via Funnel
   (public HTTPS uses Cloudflare Tunnel #118 when cut over)
 - Tailscale Funnel as primary WAN (`PLAN.md` non-goal)

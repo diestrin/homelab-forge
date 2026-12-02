@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Cloudflare Tunnel for public HTTPS (#118): GitOps `cloudflared` in
+  `k8s/platform/cloudflare-tunnel/` (Vault `secret/forge/cloudflare` →
+  ExternalSecret), Traefik HTTP origin, ADR-003 / ADR-018 / `PLAN.md`
+  amendments, host-watch allowlist, and
+  [`docs/runbooks/cloudflare-tunnel.md`](./docs/runbooks/cloudflare-tunnel.md).
+  DNS/token cutover is operator-led; WAN port close remains #120.
+
 - Tailscale-only Arr admin UIs + Grafana (#119): Kubernetes Operator GitOps
   (`k8s/platform/tailscale-operator/`, Vault `secret/forge/tailscale`),
   `ingressClassName: tailscale` for Radarr/Sonarr/Prowlarr/qBittorrent/Grafana,
@@ -18,7 +25,6 @@ All notable changes to this project are documented here. The format follows
 - Tailscale SSH failover for phone-hotspot WAN (ADR-018): Nix system-manager
   daemon + Home Manager CLI, UFW helper, host-watch allowlists, and
   [`docs/runbooks/hotspot-wan-failover.md`](./docs/runbooks/hotspot-wan-failover.md).
-  Cloudflare Tunnel for public HTTPS during outage remains deferred.
 
 - Obico public endpoint (ADR-016): `https://obico.localpower.diegobarahona.com`
   with Let's Encrypt. `/admin` is denied at Traefik (Middleware `admin-deny`), and

@@ -18,8 +18,13 @@ Cleanup: PR closed, branch deleted, or manual workflow → delete `forge-preview
 
 ### 1. Wildcard DNS
 
-Add `*.localpower.diegobarahona.com` → NUC (same WAN path as production host). See
-[`network-exposure.md`](./network-exposure.md).
+Add `*.localpower.diegobarahona.com` on the public path used for production:
+
+- **Cloudflare Tunnel (#118):** public hostname `*.localpower.diegobarahona.com`
+  → `http://traefik.kube-system.svc.cluster.local:80`, proxied CNAME to the
+  tunnel. See [`cloudflare-tunnel.md`](./cloudflare-tunnel.md).
+- **Dual-path / rollback:** same wildcard → NUC via No-IP/router (see
+  [`network-exposure.md`](./network-exposure.md)).
 
 ### 2. Vault CI credentials (optional SoR)
 

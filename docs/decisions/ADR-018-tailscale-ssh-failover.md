@@ -14,9 +14,10 @@ Cursor Remote SSH, Claude Code, and plain `ssh` need **first-class SSH**
 (`user@host` with normal OpenSSH semantics). Cloudflare Tunnel SSH via
 `cloudflared` ProxyCommand is a poor fit for those clients.
 
-`PLAN.md` already rejects Cloudflare Tunnel / Tailscale Funnel as the
-**primary** WAN path. This ADR covers a durable **secondary** path for SSH
-only.
+`PLAN.md` / ADR-003 originally rejected Cloudflare Tunnel as primary WAN;
+**ADR-003 (amended 2026-12-01)** adopts Cloudflare Tunnel for **public HTTPS**
+only (#118). This ADR remains the durable path for **SSH** failover. Tailscale
+**Funnel** stays rejected as public WAN.
 
 ## Decision
 
@@ -34,9 +35,9 @@ only.
    `security/scripts/ufw-tailscale.sh` (allow `tailscale0`, optional UDP
    `41641` for direct peers). Update host-watch allowlists for `tailscaled`
    and the Tailscale CGNAT range (`100.64.0.0/10`).
-5. **Cloudflare Tunnel is out of scope** unless public HTTPS hostnames
-   (`*.localpower.diegobarahona.com`) must keep working during an ISP outage.
-   If added later, tunnel HTTP(S) only — not agent SSH.
+5. **Cloudflare Tunnel** (ADR-003 amendment / #118) covers **public HTTPS**
+   hostnames only — not agent SSH. During hotspot failover, HTTPS can stay up
+   via the outbound tunnel while SSH uses Tailscale.
 6. **Secrets:** interactive `tailscale up` login (or a short-lived auth key
    stored outside git / in Vault by the operator). Never commit auth keys or
    API tokens.
@@ -54,16 +55,16 @@ ACLs use `tag:k8s-operator` / `tag:k8s` / `tag:homelab-admin`. Runbook:
 
 | Mode | Uplink | SSH path | Public HTTPS |
 | --- | --- | --- | --- |
-| Normal | Home ISP → router | Public SSH and/or Tailscale | No-IP + router 80/443 |
-| Failover | Phone hotspot | **Tailscale only** (expected) | Usually down (CGNAT); Cloudflare Tunnel only if required later |
-| Restored | Home ISP again | Both; keep Tailscale as out-of-band | No-IP path recovers |
+| Normal | Home ISP → router | Public SSH and/or Tailscale (WAN SSH retired in #120) | Cloudflare Tunnel → Traefik (dual-path No-IP until cutover) |
+| Failover | Phone hotspot | **Tailscale only** (expected) | Cloudflare Tunnel (outbound) when DNS/token healthy |
+| Restored | Home ISP again | LAN + Tailscale; keep Tailscale as out-of-band | Tunnel remains primary HTTPS |
 
 Runbook: [`docs/runbooks/hotspot-wan-failover.md`](../runbooks/hotspot-wan-failover.md).
 
 ## Consequences
 
 - Operator clients must install Tailscale and join the same tailnet.
-- Public demo URLs may be unreachable during hotspot failover until a future
-  HTTP(S)-only tunnel is approved.
+- Public demo URLs stay reachable during hotspot failover once Cloudflare
+  Tunnel DNS is cut over (#118); SSH still requires Tailscale.
 - Install and UFW changes need a TTY + sudo (same pattern as Phase 0 scripts).
 - host-watch allowlists must stay in sync when Tailscale is enabled.

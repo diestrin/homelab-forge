@@ -12,7 +12,7 @@ Turn Intel NUC host `localpower` (Ubuntu 24.04, 12 threads, 62 GiB RAM) into a
 1. **Remote engineering workstation** — public hardened SSH + Cursor using NUC CPU/RAM/disk.
 2. **Declarative host** — Nix-first automation on Ubuntu for tooling and selected system config.
 3. **Sandboxed multi-project runtime** — open/run projects without cross-contamination.
-4. **Local Kubernetes** — k3s with Ingress on 80/443, Let’s Encrypt, router port-forward via No-IP.
+4. **Local Kubernetes** — k3s with Traefik Ingress; public HTTPS via Cloudflare Tunnel to Traefik (ADR-003 amended); dual-path No-IP/router until WAN close.
 5. **Agent-driven development** — Cursor My Machines worker; GitHub Issues for tasks; PR review before deploy.
 6. **Secrets** — HashiCorp Vault as system of record (after cluster exists).
 7. **GitOps CD** — Argo CD syncs cluster state from `main` after merge.
@@ -27,7 +27,7 @@ not a pile of manual `apt install` notes.
 - Fully autonomous production deploys without human review (PR review still required; Argo CD deploys what `main` already contains).
 - Big-bang NixOS reinstall (Ubuntu + Nix for this roadmap).
 - Rewriting `host-watch` during import (port as-is, then evolve).
-- Cloudflare Tunnel / Tailscale Funnel as the primary WAN path.
+- Tailscale Funnel as the primary WAN path (Cloudflare Tunnel is the chosen public HTTPS path — ADR-003 amended / #118).
 - Long-term dual maintenance of sibling `../host-watch` after import.
 
 ## Current reality (summary)
@@ -40,24 +40,26 @@ Highlights:
 - Phases 0–5 applied (see [`docs/current-state.md`](./docs/current-state.md)); `v0.1.0` tagged.
 - Wi-Fi is the active uplink; ethernet is down.
 - Data disk has ample space; root disk is smaller — put heavy state on `/media/diestrin/data`.
-- WAN: No-IP → home IP → router forward → NUC; `localpower.diegobarahona.com`.
+- WAN HTTPS: Cloudflare Tunnel → Traefik (cutover #118); dual-path No-IP/router until #120.
+- SSH: LAN + Tailscale (ADR-018); public WAN SSH retired with #120.
 
 ## Architecture (target)
 
 ```text
                          Internet
                              |
-              No-IP DDNS → home router forwards
-                     22/tcp, 80/tcp, 443/tcp
+                   Cloudflare edge (HTTPS)
+                             |
+                      Cloudflare Tunnel
                              |
           +------------------+-------------------+
           |         Ubuntu host (Nix+HM)         |
-          |  public SSH (keys) | UFW | host-watch |
+          |  SSH LAN+Tailscale | UFW | host-watch |
           +----------+--------------+------------+
                      |              |
             sandboxes (L1/L2)    k3s (containerd)
-             agent cells           Traefik :80/:443
-                     |              | Let's Encrypt
+             agent cells           Traefik Ingress
+                     |              | edge TLS (+ LE dual-path)
                      |         forge-system:
                      |           Vault + Argo CD
          PR review → merge main ──┘ syncs k8s/
@@ -70,8 +72,8 @@ Highlights:
 | Host & user config | Nix flakes + Home Manager (+ system-manager or equivalent) |
 | Project toolchains | Per-repo flakes + direnv |
 | Isolation | Layered profiles (ADR-002) |
-| Serving | k3s + Traefik Ingress + NetworkPolicies + Let’s Encrypt |
-| WAN | Direct port-forward via No-IP / home router |
+| Serving | k3s + Traefik Ingress + NetworkPolicies; CF edge TLS (+ LE dual-path) |
+| WAN HTTPS | Cloudflare Tunnel → Traefik (primary); No-IP/router dual-path until #120 |
 | Secrets | HashiCorp Vault (ADR-007); bootstrap sealed store until then |
 | CD / GitOps | Argo CD tracks `main` → syncs `k8s/` (ADR-008) |
 | Detection | In-tree `security/host-watch` + cluster/node alerts → ntfy |
@@ -83,7 +85,7 @@ Highlights:
 | --- | --- | --- |
 | [ADR-001](./docs/decisions/ADR-001-nix-on-ubuntu.md) | Nix on Ubuntu; defer NixOS | Accepted |
 | [ADR-002](./docs/decisions/ADR-002-sandbox-model.md) | Layered sandbox profiles | Accepted |
-| [ADR-003](./docs/decisions/ADR-003-k3s-ingress.md) | k3s + Traefik + LE + direct ports | Accepted |
+| [ADR-003](./docs/decisions/ADR-003-k3s-ingress.md) | k3s + Traefik; CF Tunnel public HTTPS (amended) | Accepted |
 | [ADR-004](./docs/decisions/ADR-004-agentic-factory.md) | Git tasks + GitHub Projects | Accepted |
 | [ADR-005](./docs/decisions/ADR-005-host-watch-adoption.md) | Import host-watch in-tree | Accepted |
 | [ADR-006](./docs/decisions/ADR-006-public-ssh.md) | Hardened public SSH | Accepted |
@@ -99,17 +101,17 @@ Highlights:
 
 | # | Question | Decision |
 | --- | --- | --- |
-| 1 | WAN 80/443 | **Direct port-forward + Let’s Encrypt** (HTTP-01 preferred when 80 is open) |
-| 2 | SSH | **Public SSH**, hardened (keys only, fail2ban, UFW) — ADR-006 |
+| 1 | WAN HTTPS | **Cloudflare Tunnel → Traefik** (edge TLS + HTTP origin); dual-path No-IP/LE until #120 — ADR-003 amended |
+| 2 | SSH | **Hardened SSH** (keys only, fail2ban, UFW); primary remote path **Tailscale** (ADR-018); WAN SSH retired in #120 — ADR-006 |
 | 3 | OS | **Ubuntu + Nix now**; no NixOS migration in v1 — ADR-001 |
 | 4 | Factory board | **Git source of truth + GitHub Projects** board — ADR-004 |
 | 5 | OSS timeline | **Public from day one** — scrub every commit |
-| 6 | Domain / TLS | Prefer **`localpower.diegobarahona.com`** (No-IP → home IP → NUC); alternate subdomain under the same zone if that name cannot serve HTTPS cleanly |
+| 6 | Domain / TLS | Prefer **`localpower.diegobarahona.com`** / `*.localpower...` via Cloudflare Tunnel CNAMEs; Traefik remains in-cluster router |
 | — | Secrets | **HashiCorp Vault** on k3s after cluster exists — ADR-007 |
 | — | Host IDS | **Import `host-watch`** into `security/host-watch/` — ADR-005 |
 | — | CD | **Argo CD** syncs from `main` — ADR-008 |
 | — | Slack / unattended factory | **Socket Mode + plan PR gate + Cursor SDK** — ADR-009 |
-| — | Hotspot / ISP outage SSH | **Tailscale mesh** for plain SSH; Cloudflare Tunnel only if public HTTPS must survive — ADR-018 |
+| — | Hotspot / ISP outage SSH | **Tailscale mesh** for plain SSH; public HTTPS via Cloudflare Tunnel — ADR-018 + #118 |
 
 ## What to take from prior work
 

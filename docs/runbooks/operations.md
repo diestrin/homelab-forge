@@ -24,23 +24,25 @@ systemctl --user status host-watch.timer
 kubectl get nodes                       # Ready
 ```
 
-### 2. WAN path (No-IP + router)
+### 2. WAN path (Cloudflare Tunnel + dual-path)
 
 DNS and forwarding are external state; nothing to start, only to verify:
 
 ```bash
-dig +short localpower.diegobarahona.com   # resolves to home public IP
+dig +short localpower.diegobarahona.com
 curl -fsSI https://localpower.diegobarahona.com | head -3
+kubectl -n cloudflare get deploy,pods,externalsecret 2>/dev/null
 ```
 
-- The hostname is a CNAME to an operator-controlled DDNS (No-IP) name; the router
-  keeps the A record fresh and forwards 22/80/443 to the NUC.
-- If DNS is stale: check the router's DDNS client status (details in the private
-  inventory). If HTTPS fails but DNS is fine, continue — Traefik/LE checks below.
-- If the NUC is on a **phone hotspot** (ISP outage), public SSH/HTTPS via No-IP
-  will usually fail. Use Tailscale SSH instead; see
-  [hotspot-wan-failover.md](./hotspot-wan-failover.md) (ADR-018). After uplink
-  changes, restart the My Machines worker if it is unhealthy
+- **Primary HTTPS (target):** Cloudflare Tunnel → Traefik — see
+  [cloudflare-tunnel.md](./cloudflare-tunnel.md). After canary, dig may show
+  Cloudflare IPs / tunnel CNAMEs rather than the home WAN A record.
+- **Dual-path / rollback:** No-IP CNAME + router 22/80/443 until #120. If DNS
+  is stale on the No-IP path, check the router's DDNS client (private inventory).
+- If the NUC is on a **phone hotspot**, use Tailscale for SSH
+  ([hotspot-wan-failover.md](./hotspot-wan-failover.md)); HTTPS stays on the
+  outbound tunnel once cut over. Restart the My Machines worker after uplink
+  changes if unhealthy
   (`systemctl --user restart cursor-my-machines-worker.service`).
 
 ### 3. Unseal Vault

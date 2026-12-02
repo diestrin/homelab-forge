@@ -346,3 +346,19 @@ def test_semanal_without_the_todo_override_still_mirrors_as_a_habit(wired):
                  modalidad=s.MODALIDAD_POOL, elegibles=("luna",), members=())
     _, hab = wired(_config(), routines=[r], today=date(2026, 8, 24))
     assert hab.created[0]["type"] == "habit"
+
+
+# --- opting a routine out of Habitica (ADR-64) ---------------------------
+
+
+def test_routine_with_habitica_tipo_ninguno_is_never_mirrored(wired):
+    r = _routine("r1", habitica_tipo="ninguno")
+    _, hab = wired(_config(), routines=[r], today=date(2026, 10, 12))
+    assert hab.created == [] and hab.updated == []
+
+
+def test_opting_out_removes_an_existing_mirror(wired):
+    r = _routine("r1", habitica_tipo="ninguno", mirror={"luna": "h1"})
+    _, hab = wired(_config(), routines=[r], account_tasks=[_mirror_task("h1")],
+                   today=date(2026, 10, 12))
+    assert hab.deleted == ["h1"] and hab.created == []

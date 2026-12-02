@@ -108,6 +108,13 @@ def run(config: Config, *, today: date | None = None) -> int:
         if routine.retired:
             _drop_retired_mirror(routine, members, clients, client, config)
             continue
+        if routine.habitica_tipo == s.Rutinas.HABITICA_TIPO_NINGUNO:
+            # Opted out of Habitica (ADR-64): Agenda-only. A mirror left over
+            # from before the opt-out is removed exactly like a retired one.
+            _drop_retired_mirror(routine, members, clients, client, config)
+            log.info("routine %r opted out of Habitica; not mirrored", routine.name)
+            stats["skipped"] += 1
+            continue
         targets = routine.targets()
         if not targets:
             log.info("routine %r has no members/eligibles; skipped", routine.name)
@@ -468,12 +475,12 @@ def _push_tareas(
     Only ever created once (step 2 of the Tareas flow): a Tarea that already
     has a Habitica Task ID is never re-pushed or updated here. An existing
     mirror is only kept while the Tarea still pays; once it leaves the economy
-    its mirror is an orphan for PRUNE_HABITICA to remove (ADR-55), and its
+    its mirror is an orphan for PRUNE_HABITICA to remove (ADR-54), and its
     Task ID is cleared so the Tarea gets a fresh mirror if it pays again.
     """
     pushed = 0
     for tarea in tareas.values():
-        if not tarea.pays:  # Economía + Aprobada + Dificultad (ADR-55)
+        if not tarea.pays:  # Economía + Aprobada + Dificultad (ADR-54)
             _forget_pruned_mirror(client, tarea, config)
             continue
         if tarea.habitica_task_id:

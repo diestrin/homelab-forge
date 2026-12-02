@@ -77,6 +77,9 @@ Cursor My Machines (ADR-012). Historical records below for reference.
   phone hotspot or ISP port-forwards are unreachable. Installed with **Nix**
   (system-manager daemon + Home Manager CLI); UFW via `ufw-tailscale.sh` —
   never disable UFW.
+- Mesh admin HTTP(S): Arr UIs + Grafana via Tailscale Kubernetes Operator
+  (#119) — not public Ingress. Runbook:
+  [runbooks/tailscale-admin-apps.md](./runbooks/tailscale-admin-apps.md).
 - Public HTTPS during hotspot: outbound Cloudflare Tunnel once DNS is cut over.
 - Runbook: [runbooks/hotspot-wan-failover.md](./runbooks/hotspot-wan-failover.md).
 

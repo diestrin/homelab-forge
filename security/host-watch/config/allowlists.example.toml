@@ -17,9 +17,10 @@ allow_substrings = [
   "docker-proxy",
   "rootlesskit",
   "slirp4netns",
-  # Tailscale SSH failover (ADR-018)
+  # Tailscale SSH failover (ADR-018) + in-cluster operator proxies (#119)
   "tailscaled",
   "tailscale",
+  "k8s-operator",
   # Cloudflare Tunnel connector (ADR-003 amended / #118; usually in-cluster)
   "cloudflared",
   # Phase 2 sandboxes (Incus L2 when installed)

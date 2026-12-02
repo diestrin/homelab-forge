@@ -13,19 +13,29 @@ Do not `kubectl apply` these manifests.
 | --- | --- |
 | Jellyfin (public) | `https://media.localpower.diegobarahona.com` |
 | Seerr (public) | `https://requests.localpower.diegobarahona.com` |
-| Radarr | `kubectl -n media port-forward svc/radarr 7878:7878` |
-| Sonarr | `kubectl -n media port-forward svc/sonarr 8989:8989` |
-| Prowlarr | `kubectl -n media port-forward svc/prowlarr 9696:9696` |
-| qBittorrent | `kubectl -n media port-forward svc/qbittorrent 8080:8080` |
+| Radarr (Tailscale) | `https://radarr.<tailnet>.ts.net` |
+| Sonarr (Tailscale) | `https://sonarr.<tailnet>.ts.net` |
+| Prowlarr (Tailscale) | `https://prowlarr.<tailnet>.ts.net` |
+| qBittorrent (Tailscale) | `https://qbittorrent.<tailnet>.ts.net` |
 
-Arr UIs are ClusterIP on purpose. Do not add Ingress for them without a new
-high-risk review.
+Arr UIs stay **ClusterIP** with **Tailscale Ingress** only (GitHub #119) — not
+Cloudflare, not Traefik public hostnames. Operator setup:
+[tailscale-admin-apps.md](./tailscale-admin-apps.md). Fallback while the
+operator OAuth/ACLs are pending:
+
+```bash
+kubectl -n media port-forward svc/radarr 7878:7878
+kubectl -n media port-forward svc/sonarr 8989:8989
+kubectl -n media port-forward svc/prowlarr 9696:9696
+kubectl -n media port-forward svc/qbittorrent 8080:8080
+```
+
+FlareSolverr stays ClusterIP (Prowlarr in-cluster only).
 
 DNS: `media.localpower.diegobarahona.com` and
-`requests.localpower.diegobarahona.com` use the same wildcard (or explicit
-record) as `grafana.localpower.diegobarahona.com` and PR previews. A Traefik
-**DEFAULT CERT** (browser “invalid SSL”) means the Let’s Encrypt HTTP-01
-challenge has not finished — see Troubleshooting.
+`requests.localpower.diegobarahona.com` follow the public path (No-IP / Cloudflare
+Tunnel #118). A Traefik **DEFAULT CERT** (browser “invalid SSL”) means the
+Let’s Encrypt HTTP-01 challenge has not finished — see Troubleshooting.
 
 ## Storage
 
@@ -77,8 +87,9 @@ wizard can finish before that field exists.
 
 ## Setup guide (first run)
 
-Do these in order. Arr UIs stay on port-forwards (separate terminals). Open
-Vault once and leave it running:
+Do these in order. Prefer Tailscale MagicDNS for Arr UIs when #119 is live;
+otherwise use port-forwards (separate terminals). Open Vault once and leave
+it running:
 
 ```bash
 kubectl -n forge-system port-forward svc/vault 8200:8200

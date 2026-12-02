@@ -1,0 +1,39 @@
+# Tailscale Kubernetes Operator — mesh-only admin exposure (#119).
+# OAuth Secret `operator-oauth` is owned by ExternalSecret (Vault
+# secret/forge/tailscale). Leave oauth empty so Helm does not emit a Secret.
+#
+# Chart: https://pkgs.tailscale.com/helmcharts  pin matches host Tailscale
+# (1.104.7). Do not enable Funnel for admin apps (PLAN.md / ADR-018).
+
+oauth:
+  clientId: ""
+  clientSecret: ""
+
+installCRDs: true
+
+operatorConfig:
+  defaultTags:
+    - "tag:k8s-operator"
+  hostname: "tailscale-operator"
+  logging: "info"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+ingressClass:
+  name: "tailscale"
+  enabled: true
+
+proxyConfig:
+  # Proxies are tagged for ACL grants (tag:homelab-admin owned by tag:k8s-operator).
+  defaultTags: "tag:k8s,tag:homelab-admin"
+  firewallMode: auto
+
+# Keep API server off the mesh for this change set — admin UIs only.
+apiServerProxyConfig:
+  allowImpersonation: "false"
+  mode: "false"

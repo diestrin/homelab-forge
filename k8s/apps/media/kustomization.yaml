@@ -10,6 +10,7 @@ resources:
   - networkpolicy.yaml
   - jellyfin.yaml
   - ingress.yaml
+  - tailscale-ingress.yaml
   - radarr.yaml
   - sonarr.yaml
   - prowlarr.yaml

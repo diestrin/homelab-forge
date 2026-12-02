@@ -43,7 +43,9 @@ Cloudflare Tunnel once DNS is cut over. Do not disable UFW.
 - Runbook: [hotspot-wan-failover.md](./hotspot-wan-failover.md)
 - Install: Nix system-manager (`nix/modules/system/tailscale.nix`) + HM CLI;
   wrappers `security/scripts/install-tailscale.sh`, `security/scripts/ufw-tailscale.sh`
-- HTTPS tunnel: [cloudflare-tunnel.md](./cloudflare-tunnel.md)
+- Admin UIs (Arr + Grafana): Tailscale Kubernetes Operator mesh Ingress (#119) —
+  [tailscale-admin-apps.md](./tailscale-admin-apps.md). Not Funnel; not public DNS.
+- HTTPS tunnel (family/demo hosts, #118): [cloudflare-tunnel.md](./cloudflare-tunnel.md)
 
 ## Public ports
 

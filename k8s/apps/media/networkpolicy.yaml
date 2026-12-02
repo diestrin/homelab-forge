@@ -1,5 +1,6 @@
-# Default-deny; DNS; same-namespace; Traefik → Jellyfin and Jellyseerr; HTTPS/HTTP
-# metadata for the apps; unrestricted egress for qBittorrent p2p (ADR-014).
+# Default-deny; DNS; same-namespace; Traefik → Jellyfin and Seerr; Tailscale
+# operator → Arr admin UIs; HTTPS/HTTP metadata; unrestricted egress for
+# qBittorrent p2p (ADR-014 / #119).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -109,6 +110,39 @@ spec:
       ports:
         - protocol: TCP
           port: 8089
+---
+# Tailscale operator proxy pods (namespace tailscale) → Arr admin ClusterIPs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-arr-from-tailscale
+  namespace: media
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - radarr
+          - sonarr
+          - prowlarr
+          - qbittorrent
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tailscale
+      ports:
+        - protocol: TCP
+          port: 7878
+        - protocol: TCP
+          port: 8989
+        - protocol: TCP
+          port: 9696
+        - protocol: TCP
+          port: 8080
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

@@ -127,4 +127,8 @@ Never `ufw disable` to “fix” Tailscale or hotspot networking.
 ## Out of scope
 
 - Cloudflare Tunnel / Access for **SSH** (HTTPS-only tunnel is #118)
+- Restoring `*.localpower.diegobarahona.com` on hotspot CGNAT via Funnel
+  (public HTTPS uses Cloudflare Tunnel #118 when cut over)
 - Tailscale Funnel as primary WAN (`PLAN.md` non-goal)
+- Publishing Arr / Grafana on Cloudflare (mesh-only — #119 /
+  [tailscale-admin-apps.md](./tailscale-admin-apps.md))

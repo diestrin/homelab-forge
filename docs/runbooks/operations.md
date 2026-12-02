@@ -126,18 +126,20 @@ The worker needs the Vault port-forward from step 3 for AppRole + GitHub App tok
 | Certs | `kubectl get certificates -A` | `READY True` |
 | GitOps | `kubectl -n forge-system get applications.argoproj.io` | `Synced/Healthy` |
 | Public HTTPS | `curl -fsSI https://localpower.diegobarahona.com` | `HTTP/2 200` |
-| Grafana | `curl -fsSI https://grafana.localpower.diegobarahona.com` | `HTTP/2 200` or `302` |
+| Grafana (Tailscale) | `kubectl -n monitoring get ingress grafana-tailscale` then curl MagicDNS | `ADDRESS` set; HTTPS 200/302 on tailnet |
 | Jellyfin | `curl -fsSI https://media.localpower.diegobarahona.com` | `HTTP/2 200` (after media MVP, ADR-014) |
 | Jellyseerr | `curl -fsSI https://requests.localpower.diegobarahona.com` | `HTTP/2 200` or `307` |
 | Monitoring | `kubectl -n monitoring get pods` | Prometheus/Grafana/Alertmanager/Loki/Alloy Running |
+| Tailscale operator | `kubectl -n forge-system get application tailscale-operator` | Synced/Healthy after Vault OAuth (#119) |
 | IDS | `systemctl --user status host-watch.timer` | active |
 
 ## Observability
 
 Prometheus + Grafana + Loki (TASK-012 and follow-on log aggregation) run in namespace
 `monitoring`, synced by Argo CD Applications `monitoring` (metrics Helm), `loki`,
-`alloy`, and `monitoring-manifests` (rules, ingress, secrets, Loki datasource).
-See [k8s/platform/metrics/README.md](../../k8s/platform/metrics/README.md)
+`alloy`, and `monitoring-manifests` (rules, Tailscale Grafana Ingress, secrets,
+Loki datasource). Grafana is mesh-only (#119). See
+[k8s/platform/metrics/README.md](../../k8s/platform/metrics/README.md)
 for Vault paths, dashboard tour, log Explore, and alert smoke-test procedure.
 
 Vault paths used by ExternalSecrets:
@@ -148,6 +150,7 @@ Vault paths used by ExternalSecrets:
 | `secret/forge/alerts/slack` | Slack Incoming Webhook for `#forge-alerts` |
 | `secret/forge/grafana` | Grafana admin credentials |
 | `secret/forge/media` | qBittorrent password + Servarr API keys (ADR-014) |
+| `secret/forge/tailscale` | Operator OAuth client id/secret (#119) |
 
 After reboot: unseal Vault (step 3) before expecting fresh ESO sync or Grafana login.
 The former shell CronJob `forge-node-alert` is superseded by PrometheusRule alerts.
@@ -155,6 +158,7 @@ The former shell CronJob `forge-node-alert` is superseded by PrometheusRule aler
 ## Related runbooks
 
 - [media.md](./media.md) — Jellyfin + arr stack first-run (ADR-014).
+- [tailscale-admin-apps.md](./tailscale-admin-apps.md) — Arr + Grafana on Tailscale (#119).
 - [network-exposure.md](./network-exposure.md) — WAN path, ports, SSH hardening.
 - [hotspot-wan-failover.md](./hotspot-wan-failover.md) — phone hotspot + Tailscale SSH (ADR-018).
 - [vault.md](./vault.md) — init, unseal, policies, ESO.

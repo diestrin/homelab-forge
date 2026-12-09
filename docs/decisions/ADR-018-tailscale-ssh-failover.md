@@ -55,7 +55,7 @@ ACLs use `tag:k8s-operator` / `tag:k8s` / `tag:homelab-admin`. Runbook:
 
 | Mode | Uplink | SSH path | Public HTTPS |
 | --- | --- | --- | --- |
-| Normal | Home ISP → router | Public SSH and/or Tailscale (WAN SSH retired in #120) | Cloudflare Tunnel → Traefik (dual-path No-IP until cutover) |
+| Normal | Home ISP → router | **LAN + Tailscale** (WAN SSH closed — #120 / ADR-006 amended) | Cloudflare Tunnel → Traefik (WAN 80/443 closed after #120) |
 | Failover | Phone hotspot | **Tailscale only** (expected) | Cloudflare Tunnel (outbound) when DNS/token healthy |
 | Restored | Home ISP again | LAN + Tailscale; keep Tailscale as out-of-band | Tunnel remains primary HTTPS |
 

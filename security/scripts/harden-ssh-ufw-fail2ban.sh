@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 0: key-only SSH, UFW default-deny + limit 22, fail2ban.
+# Phase 0: key-only SSH, UFW default-deny + LAN-only limit 22, fail2ban.
 # Requires physical/LAN console break-glass. Keep AllowTcpForwarding for Cursor.
 set -euo pipefail
 
@@ -102,11 +102,14 @@ EOF
 systemctl enable fail2ban
 systemctl restart fail2ban
 
-echo "==> Configuring UFW (SSH only; 80/443 stay closed)"
+echo "==> Configuring UFW (LAN SSH only; 80/443 stay closed; never disable)"
+# Fresh Phase 0: no world SSH. Remote SSH uses Tailscale (ADR-018). Live hosts
+# that still have world 22/80/443 should run ufw-close-wan-keep-lan-ssh.sh (#120)
+# instead of this reset path.
 ufw --force reset
 ufw default deny incoming
 ufw default allow outgoing
-ufw limit 22/tcp comment 'SSH rate-limited (homelab-forge Phase 0)'
+ufw limit from "${LAN_CIDR}" to any port 22 proto tcp comment 'SSH LAN only (homelab-forge Phase 0 / #120)'
 ufw deny 5050/tcp comment 'Block legacy pgAdmin if present'
 ufw --force enable
 

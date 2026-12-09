@@ -64,23 +64,23 @@ Cursor My Machines (ADR-012). Historical records below for reference.
 
 ## WAN / public HTTPS (ADR-003 amended, #118)
 
-- **Target primary HTTPS:** Cloudflare Tunnel → in-cluster Traefik (edge TLS +
-  HTTP origin). GitOps: `k8s/platform/cloudflare-tunnel/`. Runbook:
+- **Primary HTTPS:** Cloudflare Tunnel → in-cluster Traefik (edge TLS + HTTP
+  origin). GitOps: `k8s/platform/cloudflare-tunnel/`. Runbook:
   [runbooks/cloudflare-tunnel.md](./runbooks/cloudflare-tunnel.md).
-- **Dual-path until cutover/#120:** No-IP → home router port-forward → NUC
-  `:80`/`:443` remains for rollback and HTTP-01.
+- **WAN ports (#120):** close router 80/443/SSH forwards and world UFW allows;
+  keep LAN SSH. Runbook:
+  [runbooks/wan-port-close.md](./runbooks/wan-port-close.md).
 - Tunnel token lives in Vault `secret/forge/cloudflare` only (never git).
 
-## WAN failover SSH (ADR-018)
+## SSH + mesh admin (ADR-006 amended, ADR-018, #119)
 
-- Secondary SSH path: Tailscale (MagicDNS / Tailscale IP) when the NUC is on a
-  phone hotspot or ISP port-forwards are unreachable. Installed with **Nix**
-  (system-manager daemon + Home Manager CLI); UFW via `ufw-tailscale.sh` —
-  never disable UFW.
-- Mesh admin HTTP(S): Arr UIs + Grafana via Tailscale Kubernetes Operator
-  (#119) — not public Ingress. Runbook:
+- SSH: **LAN CIDR + Tailscale** only after #120 (no WAN SSH). Installed with
+  **Nix** (system-manager daemon + Home Manager CLI); UFW via
+  `ufw-tailscale.sh` / `ufw-close-wan-keep-lan-ssh.sh` — never disable UFW.
+- Mesh admin HTTP(S): Arr UIs + Grafana via Tailscale Kubernetes Operator —
+  not public Ingress. Operator OAuth/ACLs are human steps in
   [runbooks/tailscale-admin-apps.md](./runbooks/tailscale-admin-apps.md).
-- Public HTTPS during hotspot: outbound Cloudflare Tunnel once DNS is cut over.
+- Public HTTPS during hotspot: outbound Cloudflare Tunnel.
 - Runbook: [runbooks/hotspot-wan-failover.md](./runbooks/hotspot-wan-failover.md).
 
 ## Implications

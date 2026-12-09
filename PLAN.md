@@ -88,7 +88,7 @@ Highlights:
 | [ADR-003](./docs/decisions/ADR-003-k3s-ingress.md) | k3s + Traefik; CF Tunnel public HTTPS (amended) | Accepted |
 | [ADR-004](./docs/decisions/ADR-004-agentic-factory.md) | Git tasks + GitHub Projects | Accepted |
 | [ADR-005](./docs/decisions/ADR-005-host-watch-adoption.md) | Import host-watch in-tree | Accepted |
-| [ADR-006](./docs/decisions/ADR-006-public-ssh.md) | Hardened public SSH | Accepted |
+| [ADR-006](./docs/decisions/ADR-006-public-ssh.md) | Hardened SSH (LAN + Tailscale; WAN retired #120) | Accepted |
 | [ADR-007](./docs/decisions/ADR-007-secrets-vault.md) | HashiCorp Vault | Accepted |
 | [ADR-008](./docs/decisions/ADR-008-gitops-argocd.md) | Argo CD GitOps on `main` | Accepted |
 | [ADR-009](./docs/decisions/ADR-009-slack-cursor-factory.md) | Slack intake + Cursor SDK agents | Accepted |

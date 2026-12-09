@@ -15,14 +15,12 @@
 	// Define grants that govern access for users, groups, autogroups, tags,
 	// Tailscale IP addresses, and subnet ranges.
 	"grants": [
-		// Allow all connections.
-		// Comment this section out if you want to define specific restrictions.
-		// {"src": ["*"], "dst": ["*"], "ip": ["*"]},
+		// Peer mesh between user devices (MagicDNS / OpenSSH over Tailscale).
+		// Without this, tailscaled drops TUN traffic (metrics reason="acl") while
+		// `tailscale ping` (disco) still works — SSH/ICMP to 100.x hangs.
+		{"src": ["autogroup:member"], "dst": ["autogroup:member"], "ip": ["*"]},
 
-		// Allow users in "group:example" to access "tag:example", but only from
-		// devices that are running macOS and have enabled Tailscale client auto-updating.
-		// {"src": ["group:example"], "dst": ["tag:example"], "ip": ["*"], "srcPosture":["posture:autoUpdateMac"]},
-
+		// Arr / Grafana admin HTTPS on tagged k8s devices (#119).
 		{
 			"src": ["autogroup:admin"],
 			"dst": ["tag:homelab-admin", "tag:k8s"],

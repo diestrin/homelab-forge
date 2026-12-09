@@ -88,6 +88,22 @@ re-add without reopening world HTTP(S):
 # sudo ufw reload
 ```
 
+### MagicDNS SSH hangs but `tailscale ping` works
+
+Often **Tailscale ACL**, not UFW: `tailscale metrics | grep inbound_dropped`
+with `reason="acl"` means policy dropped TUN traffic before it hit
+`tailscale0` (tcpdump stays empty). Restore a member→member mesh grant in
+[Access controls](https://login.tailscale.com/admin/acls) (see
+[`tailscale-admin-apps.md`](./tailscale-admin-apps.md) §1 /
+`terraform/edge/acl.hujson`). Then ensure UFW allows CGNAT SSH:
+
+```bash
+sudo ufw allow from 100.64.0.0/10 to any port 22 proto tcp comment 'SSH Tailscale CGNAT (homelab-forge #120)'
+sudo ufw reload
+```
+
+Stop using historical WAN SSH (`-p 44322` / home WAN IP) after this cutover.
+
 ### UFW rollback
 
 ```bash

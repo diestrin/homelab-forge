@@ -62,14 +62,15 @@ delete_matching_rules() {
 }
 
 echo "==> Removing world allows for HTTP/HTTPS (80/443)"
-# Match common forms from ufw-k3s.sh / manual allows (Anywhere / 0.0.0.0/0).
-delete_matching_rules '80/(tcp|TCP).*(ALLOW|LIMIT)'
-delete_matching_rules '443/(tcp|TCP).*(ALLOW|LIMIT)'
+# Anchor at start of the rule text so "443/tcp" does not match "6443/tcp" (k3s API).
+# Require world sources only — keep any future LAN-scoped 80/443 rules intact.
+delete_matching_rules '^(80)/(tcp|TCP).*(ALLOW|LIMIT).*(Anywhere|0\.0\.0\.0/0|::/0)'
+delete_matching_rules '^(443)/(tcp|TCP).*(ALLOW|LIMIT).*(Anywhere|0\.0\.0\.0/0|::/0)'
 
 echo "==> Removing world SSH allows / limits (keep LAN + Tailscale iface)"
 # World SSH typically looks like "22/tcp ... Anywhere" without a from-CIDR.
 # Do not delete rules that already mention the LAN CIDR or "tailscale".
-delete_matching_rules '22/(tcp|TCP).*(ALLOW|LIMIT).*(Anywhere|0\.0\.0\.0/0|::/0)'
+delete_matching_rules '^(22)/(tcp|TCP).*(ALLOW|LIMIT).*(Anywhere|0\.0\.0\.0/0|::/0)'
 
 echo "==> Ensuring LAN SSH (rate-limited) from ${LAN_CIDR}"
 ufw limit from "${LAN_CIDR}" to any port 22 proto tcp comment 'SSH LAN only (homelab-forge #120)' || true

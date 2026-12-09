@@ -62,7 +62,9 @@ What it does:
 - Deletes world `80` / `443` allows (Anywhere / `0.0.0.0/0` / `::/0` only)
 - Deletes world `22` allows/limits
 - Adds `ufw limit from <LAN_CIDR> to any port 22`
-- Ensures `allow in/out on tailscale0` (mesh SSH)
+- Adds `ufw allow from 100.64.0.0/10 to any port 22` (Tailscale CGNAT SSH;
+  defense in depth with `tailscale0`)
+- Ensures `allow in/out on tailscale0` (mesh)
 - Reloads UFW; **does not** disable it
 - Does **not** touch k3s API `6443` (port match is anchored; older script
   builds that matched `443` inside `6443` are fixed)

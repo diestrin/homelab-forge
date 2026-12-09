@@ -6,13 +6,6 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Fixed
-
-- `ufw-close-wan-keep-lan-ssh.sh`: anchor world `80`/`443`/`22` deletes so
-  `443/tcp` cannot match k3s API `6443/tcp`; document restore via
-  `k8s/bootstrap/ufw-k3s.sh` (`OPEN_HTTP=0`) in
-  [`docs/runbooks/wan-port-close.md`](./docs/runbooks/wan-port-close.md).
-
 ### Added
 
 - Close WAN ports / keep LAN SSH (#120):
@@ -103,6 +96,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `ufw-close-wan-keep-lan-ssh.sh`: anchor world `80`/`443`/`22` deletes so
+  `443/tcp` cannot match k3s API `6443/tcp`; document restore via
+  `k8s/bootstrap/ufw-k3s.sh` (`OPEN_HTTP=0`) in
+  [`docs/runbooks/wan-port-close.md`](./docs/runbooks/wan-port-close.md).
 - Single-user Nix store permissions after privileged system-manager apply:
   [`docs/runbooks/nix-store-permissions.md`](./docs/runbooks/nix-store-permissions.md),
   early `./bootstrap` writability check, and post-switch `chown` in

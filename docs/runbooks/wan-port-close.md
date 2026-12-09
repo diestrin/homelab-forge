@@ -59,11 +59,13 @@ Script (TTY + sudo):
 What it does:
 
 - Writes `backups/ufw-status-before-wan-close-<UTC>.txt` (gitignored)
-- Deletes world `80` / `443` allows
+- Deletes world `80` / `443` allows (Anywhere / `0.0.0.0/0` / `::/0` only)
 - Deletes world `22` allows/limits
 - Adds `ufw limit from <LAN_CIDR> to any port 22`
 - Ensures `allow in/out on tailscale0` (mesh SSH)
 - Reloads UFW; **does not** disable it
+- Does **not** touch k3s API `6443` (port match is anchored; older script
+  builds that matched `443` inside `6443` are fixed)
 
 Bootstrap default: `k8s/bootstrap/ufw-k3s.sh` now uses `OPEN_HTTP=0` so a future
 bootstrap does not re-open world 80/443. Dual-path rollback only:
@@ -71,6 +73,20 @@ bootstrap does not re-open world 80/443. Dual-path rollback only:
 
 Phase 0 fresh hosts: `harden-ssh-ufw-fail2ban.sh` limits SSH to `LAN_CIDR` only
 (no world `limit 22/tcp`).
+
+### Restore k3s API allows (if a bad delete removed 6443)
+
+If `ufw status numbered` is missing `6443` from localhost / LAN after a cutover,
+re-add without reopening world HTTP(S):
+
+```bash
+# OPEN_HTTP=0 (default) re-adds CNI/flannel + 6443 localhost/LAN only
+./k8s/bootstrap/ufw-k3s.sh
+# Or surgically:
+# sudo ufw allow from 127.0.0.1 to any port 6443 proto tcp comment 'k3s API localhost'
+# sudo ufw allow from 192.168.86.0/24 to any port 6443 proto tcp comment 'k3s API LAN'
+# sudo ufw reload
+```
 
 ### UFW rollback
 

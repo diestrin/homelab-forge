@@ -57,6 +57,11 @@ block in [Tailscale Access controls](https://login.tailscale.com/admin/acls)
   },
   "grants": [
     {
+      "src": ["autogroup:member"],
+      "dst": ["autogroup:member"],
+      "ip": ["*"]
+    },
+    {
       "src": ["autogroup:admin"],
       "dst": ["tag:homelab-admin", "tag:k8s"],
       "ip": ["tcp:443", "tcp:80"]
@@ -64,6 +69,11 @@ block in [Tailscale Access controls](https://login.tailscale.com/admin/acls)
   ]
 }
 ```
+
+Keep the **member → member** grant (or equivalent `*` allow). Without it,
+OpenSSH over MagicDNS hangs while `tailscale ping` still works — host metrics
+show `tailscaled_inbound_dropped_packets_total{reason="acl"}`. The k8s HTTPS
+grant alone is not enough for user-device mesh SSH.
 
 Tighten `src` later to specific devices or a `tag:family-ops` if needed.
 Do **not** add Funnel `nodeAttrs` for `tag:k8s` / `tag:homelab-admin`.

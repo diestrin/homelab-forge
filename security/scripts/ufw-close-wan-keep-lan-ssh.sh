@@ -75,7 +75,11 @@ delete_matching_rules '^(22)/(tcp|TCP).*(ALLOW|LIMIT).*(Anywhere|0\.0\.0\.0/0|::
 echo "==> Ensuring LAN SSH (rate-limited) from ${LAN_CIDR}"
 ufw limit from "${LAN_CIDR}" to any port 22 proto tcp comment 'SSH LAN only (homelab-forge #120)' || true
 
-echo "==> Ensuring Tailscale mesh rules (ADR-018)"
+echo "==> Ensuring Tailscale SSH from CGNAT (100.64.0.0/10) + iface rules (ADR-018)"
+# Interface allow alone is not enough after removing world SSH: clients can
+# `tailscale ping` (disco) while TCP to 100.x:22 is dropped by UFW. Explicit
+# source CIDR matches decrypted mesh traffic to OpenSSH.
+ufw allow from 100.64.0.0/10 to any port 22 proto tcp comment 'SSH Tailscale CGNAT (homelab-forge #120)' || true
 ufw allow in on tailscale0 comment 'tailscale mesh' || true
 ufw allow out on tailscale0 comment 'tailscale mesh' || true
 
@@ -92,6 +96,7 @@ echo "    Backup: ${BACKUP_FILE}"
 echo "    Verify now (second terminal):"
 echo "      ssh diestrin@\$(hostname -I | awk '{print \$1}') 'echo LAN_OK'"
 echo "      ssh diestrin@\$(tailscale ip -4) 'echo TS_OK'"
+echo "      # From a *peer* (not this host): ssh diestrin@\$(tailscale ip -4)"
 echo "      curl -fsSI https://localpower.diegobarahona.com | head -5"
 echo "    Next (human): remove Google router port-forwards — docs/runbooks/wan-port-close.md"
 echo "    NEVER run: ufw disable"

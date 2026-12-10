@@ -100,6 +100,9 @@ All notable changes to this project are documented here. The format follows
   `autogroup:member` grant so MagicDNS / OpenSSH over the mesh works. The #119
   admin HTTPS-only grant left peer TUN traffic dropped (`reason="acl"`) while
   disco `tailscale ping` still succeeded.
+- After closing world SSH (#120), allow OpenSSH from Tailscale CGNAT
+  `100.64.0.0/10` in `ufw-close-wan-keep-lan-ssh.sh` and `ufw-tailscale.sh`
+  (defense in depth alongside `allow in on tailscale0`).
 - `ufw-close-wan-keep-lan-ssh.sh`: anchor world `80`/`443`/`22` deletes so
   `443/tcp` cannot match k3s API `6443/tcp`; document restore via
   `k8s/bootstrap/ufw-k3s.sh` (`OPEN_HTTP=0`) in

@@ -5,7 +5,7 @@ retry loop is, though, via the injectable ``session`` -- see the bottom of
 this file.
 """
 
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 import requests
@@ -16,6 +16,7 @@ from family_agile_sync.habitica import (
     HabiticaClient,
     HabiticaError,
     build_task_payload,
+    dailies_are_current,
     is_missing_task,
     payload_matches,
     stale_mirror_ids,
@@ -193,3 +194,52 @@ def test_request_gives_up_after_exhausting_retries_on_connection_errors(monkeypa
     )
     with pytest.raises(HabiticaError):
         _client(session)._request("GET", "/tasks/user")
+
+
+# --- dailies_are_current: are ticked Dailies from the account's current day?
+
+
+CR_PREFS = {"dayStart": 0, "timezoneOffset": 360}  # Costa Rica, UTC-6
+
+
+def _utc(*args):
+    return datetime(*args, tzinfo=timezone.utc)
+
+
+def test_cron_that_ran_this_morning_is_current():
+    user = {"lastCron": "2026-12-14T12:05:00.000Z", "preferences": CR_PREFS}
+    assert dailies_are_current(user, _utc(2026, 12, 14, 15, 0)) is True
+
+
+def test_cron_from_an_earlier_day_is_not_current():
+    user = {"lastCron": "2026-12-09T13:00:00.000Z", "preferences": CR_PREFS}
+    assert dailies_are_current(user, _utc(2026, 12, 14, 12, 0)) is False
+
+
+def test_cron_just_before_local_midnight_belongs_to_the_previous_day():
+    # 23:59 Costa Rica on the 13th is 05:59 UTC on the 14th.
+    user = {"lastCron": "2026-12-14T05:59:00Z", "preferences": CR_PREFS}
+    assert dailies_are_current(user, _utc(2026, 12, 14, 12, 0)) is False
+
+
+def test_day_start_hour_moves_the_boundary():
+    # dayStart 4: at 03:00 local the account is still on yesterday, so a
+    # cron from yesterday 05:00 local is current.
+    prefs = {"dayStart": 4, "timezoneOffset": 360}
+    user = {"lastCron": "2026-12-13T11:00:00Z", "preferences": prefs}  # 05:00 local
+    assert dailies_are_current(user, _utc(2026, 12, 14, 9, 0)) is True  # 03:00 local
+    assert dailies_are_current(user, _utc(2026, 12, 14, 11, 0)) is False  # 05:00 local
+
+
+def test_needs_cron_wins_over_a_recent_last_cron():
+    user = {"needsCron": True, "lastCron": "2026-12-14T12:05:00Z", "preferences": CR_PREFS}
+    assert dailies_are_current(user, _utc(2026, 12, 14, 15, 0)) is False
+
+
+@pytest.mark.parametrize("user", [
+    {},
+    {"preferences": CR_PREFS},
+    {"lastCron": "not a date", "preferences": CR_PREFS},
+])
+def test_missing_or_unreadable_cron_state_is_not_current(user):
+    assert dailies_are_current(user, _utc(2026, 12, 14, 15, 0)) is False

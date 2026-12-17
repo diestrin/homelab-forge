@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 import requests
@@ -123,6 +123,11 @@ class HabiticaClient:
     def user_stats(self) -> dict:
         return self._request("GET", "/user?userFields=stats,preferences") or {}
 
+    def cron_state(self) -> dict:
+        """lastCron, needsCron and the day-start preferences: enough for
+        :func:`dailies_are_current` to tell whether Daily checkmarks are today's."""
+        return self._request("GET", "/user?userFields=lastCron,needsCron,preferences") or {}
+
     # -- writes -----------------------------------------------------------
 
     def create_task(self, payload: dict) -> dict:
@@ -214,6 +219,48 @@ def payload_matches(live: dict, payload: dict) -> bool:
         if live_date != payload["date"]:
             return False
     return True
+
+
+def dailies_are_current(user: dict, now: datetime) -> bool:
+    """True when this account's Daily checkmarks belong to its current day.
+
+    Habitica only clears a Daily's ``completed`` flag when cron runs, and cron
+    only runs when the user opens Habitica (this client never forces it). Until
+    then, a box ticked on an earlier day still reads ``completed: true``, so
+    trusting it would credit today's occurrence for work nobody did today.
+
+    The current day starts at ``preferences.dayStart`` (an hour) in the
+    account's timezone; ``preferences.timezoneOffset`` uses the JavaScript
+    sign convention (UTC minus local, in minutes: Costa Rica is 360). Cron has
+    run for today when ``lastCron`` falls at or after that start. Anything
+    missing or unparseable counts as not current: better to leave a row
+    Pendiente than to pay for work that may not have happened.
+    """
+    if user.get("needsCron"):
+        return False
+    raw = user.get("lastCron")
+    if not raw:
+        return False
+    try:
+        last_cron = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if last_cron.tzinfo is None:
+        last_cron = last_cron.replace(tzinfo=timezone.utc)
+
+    prefs = user.get("preferences") or {}
+    try:
+        offset_minutes = int(prefs.get("timezoneOffset") or 0)
+        day_start_hour = int(prefs.get("dayStart") or 0)
+    except (TypeError, ValueError):
+        return False
+    account_tz = timezone(-timedelta(minutes=offset_minutes))
+
+    local_now = now.astimezone(account_tz)
+    day_start = local_now.replace(hour=day_start_hour, minute=0, second=0, microsecond=0)
+    if local_now < day_start:
+        day_start -= timedelta(days=1)
+    return last_cron >= day_start
 
 
 def is_missing_task(exc: BaseException) -> bool:

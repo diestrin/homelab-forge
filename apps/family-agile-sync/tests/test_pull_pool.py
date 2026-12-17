@@ -4,7 +4,8 @@ The three repo loaders and both API clients are replaced with fakes, so this
 drives the job's real branching without any network.
 """
 
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -70,13 +71,37 @@ class FakeNotion:
         self.created.append((database_id, props))
 
 
+#: Cron already ran this morning, so ticked Dailies are today's.
+CRON_RAN_TODAY = {
+    "needsCron": False,
+    "lastCron": "2026-08-24T12:00:00Z",  # 06:00 in Costa Rica
+    "preferences": {"dayStart": 0, "timezoneOffset": 360},
+}
+#: The child has not opened Habitica since Saturday.
+CRON_PENDING = {
+    "lastCron": "2026-08-22T13:00:00Z",
+    "preferences": {"dayStart": 0, "timezoneOffset": 360},
+}
+NOW = datetime(2026, 8, 24, 9, 0, tzinfo=ZoneInfo("America/Costa_Rica"))
+
+
 class FakeHabitica:
-    def __init__(self, completed):
+    def __init__(self, completed, cron=CRON_RAN_TODAY, types=None):
         self._completed = completed
+        self._cron = cron
+        self._types = types or {}
         self.deleted = []
+        self.cron_reads = 0
 
     def list_tasks(self, task_type=None):
-        return [{"id": tid, "completed": True} for tid in self._completed]
+        return [
+            {"id": tid, "completed": True, "type": self._types.get(tid, "daily")}
+            for tid in self._completed
+        ]
+
+    def cron_state(self):
+        self.cron_reads += 1
+        return self._cron
 
     def delete_task(self, task_id):
         self.deleted.append(task_id)
@@ -87,10 +112,16 @@ def wired(monkeypatch):
     """Returns a helper that installs fakes for a given scenario and runs the job."""
     state = {}
 
-    def go(members, routines, rows, completed_by_member, tareas=()):
+    def go(members, routines, rows, completed_by_member, tareas=(), cron=None, types=None):
         notion = FakeNotion()
-        habiticas = {name: FakeHabitica(completed_by_member.get(name, []))
-                     for name in {m.name for m in members}}
+        habiticas = {
+            name: FakeHabitica(
+                completed_by_member.get(name, []),
+                cron=(cron or {}).get(name, CRON_RAN_TODAY),
+                types=types,
+            )
+            for name in {m.name for m in members}
+        }
 
         monkeypatch.setattr(job, "load_members", lambda *_: list(members))
         monkeypatch.setattr(job, "load_routines", lambda *_: {r.page_id: r for r in routines})
@@ -101,7 +132,7 @@ def wired(monkeypatch):
         monkeypatch.setattr(job, "HabiticaClient",
                             lambda user, key, *a, **k: habiticas[user])
 
-        result = job.run(_config(), today=TODAY)
+        result = job.run(_config(), today=TODAY, now=NOW)
         state.update(notion=notion, habiticas=habiticas, result=result)
         return state
 
@@ -208,3 +239,63 @@ def test_tarea_for_a_different_member_is_not_credited(wired):
     st = wired([m1, m2], [], [], {"M1": ["td1"], "M2": []}, tareas=[t])
     assert st["result"] == 0
     assert st["notion"].created == []
+
+
+# --- Stale Daily checkmarks: cron has not run since an earlier day --------
+
+
+def test_daily_ticked_before_todays_cron_is_not_credited(wired):
+    # The child last opened Habitica on Saturday; Monday's box still reads
+    # completed from then. Nothing happened today, so nothing is written.
+    m1 = _member("m1")
+    r = _routine(modalidad=s.MODALIDAD_PERSONAL, kind=Kind.MANDATORY,
+                 members=("m1",), mirror={"m1": "hp"})
+    st = wired([m1], [r], [_row(members=["m1"], rutina="R")], {"M1": ["hp"]},
+               cron={"M1": CRON_PENDING})
+
+    assert st["result"] == 0
+    assert st["notion"].updates == []
+
+
+def test_needs_cron_flag_also_blocks_daily_credit(wired):
+    m1 = _member("m1")
+    r = _routine(modalidad=s.MODALIDAD_PERSONAL, kind=Kind.MANDATORY,
+                 members=("m1",), mirror={"m1": "hp"})
+    st = wired([m1], [r], [_row(members=["m1"], rutina="R")], {"M1": ["hp"]},
+               cron={"M1": {**CRON_RAN_TODAY, "needsCron": True}})
+    assert st["result"] == 0
+
+
+def test_stale_cron_does_not_let_a_pool_row_be_claimed(wired):
+    m1 = _member("m1")
+    r = _routine(modalidad=s.MODALIDAD_POOL, kind=Kind.OPCIONAL,
+                 elegibles=("m1",), mirror={"m1": "h1"})
+    st = wired([m1], [r], [_row(members=[], rutina="R")], {"M1": ["h1"]},
+               cron={"M1": CRON_PENDING})
+    assert st["result"] == 0
+    assert st["habiticas"]["M1"].deleted == []
+
+
+def test_stale_cron_still_credits_a_ticked_todo(wired):
+    # To-Dos keep their completed flag across cron on purpose, so a pending
+    # cron says nothing about them.
+    m1 = _member("m1")
+    t = _tarea(member="m1", habitica_task_id="td1")
+    st = wired([m1], [], [], {"M1": ["td1"]}, tareas=[t],
+               cron={"M1": CRON_PENDING}, types={"td1": "todo"})
+    assert st["result"] == 1
+    assert st["habiticas"]["M1"].cron_reads == 0  # no Daily ticked: no extra call
+
+
+def test_one_stale_account_does_not_block_another(wired):
+    m1, m2 = _member("m1"), _member("m2")
+    r1 = _routine("R1", modalidad=s.MODALIDAD_PERSONAL, kind=Kind.MANDATORY,
+                  members=("m1",), mirror={"m1": "h1"})
+    r2 = _routine("R2", modalidad=s.MODALIDAD_PERSONAL, kind=Kind.MANDATORY,
+                  members=("m2",), mirror={"m2": "h2"})
+    rows = [_row("a1", members=["m1"], rutina="R1"),
+            _row("a2", members=["m2"], rutina="R2")]
+    st = wired([m1, m2], [r1, r2], rows, {"M1": ["h1"], "M2": ["h2"]},
+               cron={"M1": CRON_PENDING})
+    assert st["result"] == 1
+    assert [page_id for page_id, _ in st["notion"].updates] == ["a2"]

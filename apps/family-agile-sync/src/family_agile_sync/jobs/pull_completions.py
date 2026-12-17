@@ -5,6 +5,10 @@ completed flag at each cron, and its export keeps the cron's timestamp rather
 than the moment the child actually ticked the box. If this job only ran once a
 day, work completed and reset in between would vanish.
 
+The flip side: until the child opens Habitica and cron runs, yesterday's
+ticked Dailies still read completed. Ticked Dailies are only trusted once the
+account's cron has run for today (see habitica.dailies_are_current).
+
 Idempotent by construction: Agenda rows already exist in 'Pendiente' from the
 routine generator, so this job only ever transitions Pendiente -> Hecha. A
 re-run finds the row already Hecha and skips it, so points are never doubled.
@@ -27,7 +31,7 @@ from zoneinfo import ZoneInfo
 from .. import notion as n
 from .. import schema as s
 from ..config import Config, local_today, habitica_credentials
-from ..habitica import HabiticaClient
+from ..habitica import HabiticaClient, dailies_are_current
 from ..repo import Member, Routine, Tarea, load_agenda, load_members, load_routines, load_tareas
 from ..rules import points_earned, signed_points
 
@@ -79,7 +83,7 @@ def _tarea_agenda_props(
     }
 
 
-def run(config: Config, today: date | None = None) -> int:
+def run(config: Config, today: date | None = None, now: datetime | None = None) -> int:
     today = today or local_today()
     client = n.NotionClient(config.notion_token)
     members = {m.page_id: m for m in load_members(client, config.db_miembros)}
@@ -116,11 +120,23 @@ def run(config: Config, today: date | None = None) -> int:
             log.info("%s has no Habitica credentials; skipping", member.name)
             continue
 
-        completed_ids = {
-            task["id"]
-            for task in habitica.list_tasks()
+        completed = [
+            task for task in habitica.list_tasks()
             if task.get("completed") and task.get("id")
-        }
+        ]
+        # A Daily's checkmark only clears when the account's cron runs, which
+        # needs the child to open Habitica. Until then a box ticked on an
+        # earlier day still reads completed, so only trust Dailies once cron
+        # has run for today. To-Dos keep their flag on purpose and are not
+        # affected. The extra request is spent only when a Daily is ticked.
+        if any(task.get("type") == "daily" for task in completed):
+            if not dailies_are_current(habitica.cron_state(), now or datetime.now(TZ)):
+                log.info(
+                    "%s: Habitica cron has not run today; ignoring ticked Dailies",
+                    member.name,
+                )
+                completed = [t for t in completed if t.get("type") != "daily"]
+        completed_ids = {task["id"] for task in completed}
         # Routines whose *own* mirror this member ticked.
         hit_routines = {
             mirror[tid][0].page_id: mirror[tid][0]

@@ -1,6 +1,6 @@
 # Tailscale-only admin apps (Arr + Grafana)
 
-Expose Radarr, Sonarr, Prowlarr, qBittorrent, and Grafana on the Tailscale
+Expose Radarr, Sonarr, Prowlarr, qBittorrent, Bazarr, and Grafana on the Tailscale
 tailnet only — never on Cloudflare public hostnames or Traefik WAN Ingress.
 Parent epic: GitHub #117. This workstream: #119. Plan: Project store
 `docs/hybrid-access-plan.md`. Related: [ADR-018](../decisions/ADR-018-tailscale-ssh-failover.md),
@@ -18,6 +18,7 @@ IP allowlist. Funnel stays **off** (`PLAN.md` / ADR-018).
 | Sonarr | `https://sonarr.<tailnet>.ts.net` |
 | Prowlarr | `https://prowlarr.<tailnet>.ts.net` |
 | qBittorrent | `https://qbittorrent.<tailnet>.ts.net` |
+| Bazarr | `https://bazarr.<tailnet>.ts.net` |
 | Grafana | `https://grafana.<tailnet>.ts.net` |
 
 Resolve the real `<tailnet>` from `tailscale status` / Ingress `ADDRESS`:

@@ -127,6 +127,7 @@ spec:
           - sonarr
           - prowlarr
           - qbittorrent
+          - bazarr
   policyTypes:
     - Ingress
   ingress:
@@ -143,6 +144,8 @@ spec:
           port: 9696
         - protocol: TCP
           port: 8080
+        - protocol: TCP
+          port: 6767
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

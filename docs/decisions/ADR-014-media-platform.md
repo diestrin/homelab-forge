@@ -89,5 +89,5 @@ Operator (`k8s/apps/media/tailscale-ingress.yaml`). See #119 and
 
 Phase 2 adds **Bazarr 1.6.3** for subtitles (#102). It is ClusterIP only, on the
 same `/data` hostPath as Radarr and Sonarr, with HTTP/HTTPS egress for subtitle
-providers and no Ingress, public or Tailscale. The operator reaches it with
-`kubectl port-forward`. The family frontend choice stays on #104.
+providers. Like the other admin UIs it has a Tailscale Ingress and no public one.
+The family frontend choice stays on #104.

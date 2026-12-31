@@ -28,6 +28,12 @@ kubectl -n media get ingress -l forge.homelab/access=tailscale
 kubectl -n monitoring get ingress grafana-tailscale
 ```
 
+A new app needs three things: an Ingress, its port in the app namespace's policy
+(`allow-arr-from-tailscale` for media), and the same port in
+`allow-egress-to-admin-backends`
+([`networkpolicy.yaml`](../../k8s/platform/tailscale-operator/networkpolicy.yaml)).
+Without the last one the address answers **502**.
+
 FlareSolverr stays ClusterIP (Prowlarr only). Jellyfin / Seerr stay on the
 public path (#118). Do not add Arr or Grafana to Cloudflare Tunnel hostnames.
 

@@ -1,7 +1,9 @@
-# Media platform (Phase 1 MVP)
+# Media platform
 
 Movies and TV on the forge: **Jellyfin** for playback, **Seerr** for
-requests, **Prowlarr / Radarr / Sonarr / qBittorrent** for acquisition.
+requests, **Prowlarr / Radarr / Sonarr / qBittorrent** for acquisition, and
+**Bazarr** for subtitles. To add a person, see
+[Family onboarding](#family-onboarding).
 Decisions: [ADR-014](../decisions/ADR-014-media-platform.md). Epic: GitHub #60.
 
 Steady-state deploy is merge to `main` → Argo CD Application `media` (ADR-008).
@@ -17,6 +19,7 @@ Do not `kubectl apply` these manifests.
 | Sonarr (Tailscale) | `https://sonarr.<tailnet>.ts.net` |
 | Prowlarr (Tailscale) | `https://prowlarr.<tailnet>.ts.net` |
 | qBittorrent (Tailscale) | `https://qbittorrent.<tailnet>.ts.net` |
+| Bazarr (port-forward) | `kubectl -n media port-forward svc/bazarr 6767:6767` |
 
 Arr UIs stay **ClusterIP** with **Tailscale Ingress** only (GitHub #119) — not
 Cloudflare, not Traefik public hostnames. Operator setup:
@@ -30,7 +33,8 @@ kubectl -n media port-forward svc/prowlarr 9696:9696
 kubectl -n media port-forward svc/qbittorrent 8080:8080
 ```
 
-FlareSolverr stays ClusterIP (Prowlarr in-cluster only).
+FlareSolverr stays ClusterIP (Prowlarr in-cluster only). Bazarr is ClusterIP
+with no Ingress of any kind.
 
 DNS: `media.diegobarahona.com` and
 `requests.diegobarahona.com` follow the public path (No-IP / Cloudflare
@@ -43,7 +47,7 @@ Host path (data disk, same filesystem for hardlinks):
 
 ```text
 /media/diestrin/data/forge/media/
-  config/{jellyfin,radarr,sonarr,prowlarr,qbittorrent,jellyseerr}/
+  config/{jellyfin,radarr,sonarr,prowlarr,qbittorrent,jellyseerr,bazarr}/
   data/
     media/{movies,tv}/
     torrents/{incomplete,movies,tv}/
@@ -104,7 +108,7 @@ values into git).
 
 ```bash
 kubectl -n forge-system get application media   # Synced / Healthy
-kubectl -n media get pods,certificate           # 6/6 Running; jellyfin-tls Ready
+kubectl -n media get pods,certificate           # 8/8 Running; both certificates Ready
 curl -fsSI https://media.diegobarahona.com | head -5
 ```
 
@@ -238,9 +242,45 @@ those files on first boot. Do not rename that directory.
    qBittorrent → library folder → Jellyfin.
 
 Family members request from that HTTPS URL after they have Jellyfin logins.
-Radarr, Sonarr, Prowlarr, and qBittorrent stay on port-forward.
+How to add one is under [Family onboarding](#family-onboarding). Radarr, Sonarr,
+Prowlarr, qBittorrent, and Bazarr are operator-only.
 
-### 7. Playback smoke test
+### 7. Bazarr (subtitles)
+
+```bash
+kubectl -n media port-forward svc/bazarr 6767:6767
+```
+
+Open `http://127.0.0.1:6767`. Bazarr starts without a login: set one first under
+**Settings → General → Security** (Form authentication). Bazarr's own API key stays
+in its UI. Nothing else in the cluster reads it. Radarr and Sonarr keys come
+from Vault:
+
+```bash
+vault kv get -field=radarr_api_key secret/forge/media
+vault kv get -field=sonarr_api_key secret/forge/media
+```
+
+In **Settings → General → Allowed hosts**, add `localhost` and `127.0.0.1`. Keep
+`localhost` in that list: the health probes use it.
+
+1. **Settings → Sonarr:** host `sonarr`, port `8989`, API key above. Both sides
+   use `/data/media/tv`, so leave path mapping empty.
+2. **Settings → Radarr:** host `radarr`, port `7878`, API key above. Path
+   `/data/media/movies`. No path mapping.
+3. **Settings → Languages:** add the languages you want, create a language
+   profile, and make it the default for new series and movies. Titles already in
+   the library do not get the default: assign it with **Mass Edit** on the
+   Series and Movies pages.
+4. **Settings → Providers:** enable a few subtitle providers and test them.
+   Outbound 80/443 is already allowed for this pod.
+5. Search one episode that is already in the library. The subtitle file should
+   appear next to the video under `/data/media/tv`, not as a second copy of
+   the video.
+
+Bazarr is ClusterIP only. Do not add a public Ingress.
+
+### 8. Playback smoke test
 
 On a phone or PC, add the server
 `https://media.diegobarahona.com`. Play something that needs a
@@ -264,6 +304,47 @@ of Cast.
   (`libx264`). `ls -l /dev/dri` inside the pod must show `card0` and
   `renderD128`. Host groups on this Ubuntu 24.04 node: `video` = 44,
   `render` = 993 (`getent group video render` after a reinstall).
+
+## Family onboarding
+
+Each person gets their own Jellyfin user and uses that same login on Seerr. They
+do not get the admin account. Radarr, Sonarr, Prowlarr, qBittorrent, and Bazarr
+are operator-only: do not share those addresses or add family members to the
+tailnet for them.
+
+### Create the Jellyfin user
+
+In the Jellyfin dashboard (admin):
+
+1. **Users → Add User.** Use the person's name. Set a password.
+2. Library access: Movies and Shows only.
+3. Leave every administration permission off, including managing the server.
+4. Allow remote access so the account works away from home.
+
+### What they install
+
+Give them these two addresses and their username and password:
+
+- Watch: `https://media.diegobarahona.com`
+- Request: `https://requests.diegobarahona.com`
+
+Clients:
+
+- Phone or PC: the Jellyfin app, or the browser, pointed at the watch URL.
+- Android TV, Google TV, or Chromecast with Google TV: the Jellyfin app from
+  the store, same URL.
+- A Chromecast that cannot install apps: Cast from the phone app. The
+  Chromecast has to reach that same HTTPS URL.
+- Optional phone client: Streamyfin, pointed at the same URL. Nothing changes
+  on the server.
+
+### Requests
+
+1. They open the request URL and sign in with the Jellyfin username and
+   password. Seerr creates the matching account on first login.
+2. In Seerr, **Users:** confirm that account can request movies and
+   series. Leave auto-approve off until you trust the account.
+3. They request there and watch in Jellyfin after the file imports.
 
 ## host-watch and firewall
 
@@ -293,6 +374,8 @@ Expect that noise after qBittorrent starts; it is not a new host listener.
 | Indexer test fails on a Cloudflare check | Indexer proxy set to `http://flaresolverr:8191`; `kubectl -n media get pod -l app=flaresolverr` Running |
 | Radarr says it cannot connect to qBittorrent | Host `qbittorrent`, port `8080`, user `admin`, Vault `qbittorrent_webui_password`. An empty login makes qBittorrent 5.2 return 401, which Radarr shows on the Host field |
 | Stuck downloads | qBittorrent categories vs Radarr/Sonarr category names; completed-download handling |
+| Bazarr cannot see the episode path | Radarr/Sonarr root folder must be `/data/media/...` inside the pod. Do not add a path mapping when both sides already use `/data` |
+| Bazarr provider test fails | Pod has HTTP/HTTPS egress (`allow-egress-http-https` includes `bazarr`); provider enabled in Settings → Providers |
 | Chromecast fails | Client and Chromecast using the public HTTPS URL; cert valid |
 
 ## Related

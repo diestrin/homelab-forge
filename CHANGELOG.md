@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Cluster-internal Bazarr 1.6.3 (`media` namespace) so subtitles download beside
+  the Radarr and Sonarr libraries (#102). No Ingress. The namespace CPU limit
+  quota goes from 12 to 14 so certificate renewals still have room.
+- Family onboarding steps for Jellyfin and Seerr in
+  [`docs/runbooks/media.md`](./docs/runbooks/media.md) (#103).
+
 - External Secrets logs in to Vault with Kubernetes auth instead of an expiring
   static token (#90): `k8s/bootstrap/configure-vault-eso-auth.sh`, ServiceAccount
   `vault-eso-auth`, and alert A9 `ForgeSecretStoreNotReady`.

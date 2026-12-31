@@ -1,4 +1,4 @@
-# Media platform — Jellyfin + arr stack (ADR-014)
+# Media platform — Jellyfin + arr stack + Bazarr (ADR-014)
 
 Operator runbook: [`docs/runbooks/media.md`](../../../docs/runbooks/media.md).
 Mesh Arr admin: [`docs/runbooks/tailscale-admin-apps.md`](../../../docs/runbooks/tailscale-admin-apps.md)

@@ -13,6 +13,7 @@ resources:
   - tailscale-ingress.yaml
   - radarr.yaml
   - sonarr.yaml
+  - bazarr.yaml
   - prowlarr.yaml
   - flaresolverr.yaml
   - qbittorrent.yaml

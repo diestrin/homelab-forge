@@ -161,6 +161,7 @@ spec:
           - prowlarr
           - seerr
           - flaresolverr
+          - bazarr
   policyTypes:
     - Egress
   egress:

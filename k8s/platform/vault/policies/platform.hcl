@@ -1,5 +1,5 @@
 # Example platform policy — apply with vault policy write (not auto-loaded from git into Vault).
-# ESO ClusterSecretStore/vault-backend uses a token with this policy.
+# ESO ClusterSecretStore/vault-backend logs in with this policy (role external-secrets).
 path "secret/data/forge/*" {
   capabilities = ["create", "read", "update", "delete", "list"]
 }

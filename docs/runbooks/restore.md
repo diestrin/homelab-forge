@@ -40,7 +40,8 @@ One-page recovery notes. Backups are mostly manual until later automation.
 5. Re-apply declarative tooling: `./bootstrap` then `./bootstrap --system`.
 6. Re-clone / remount project data on the data disk.
 7. Reinstall k3s (`k8s/bootstrap/README.md`); re-apply cert-manager issuers.
-8. Unseal Vault from offline `init.json`; restore `vault-eso-token` if needed.
+8. Unseal Vault from offline `init.json`; if Vault was rebuilt or restored, re-run
+   `./k8s/bootstrap/configure-vault-eso-auth.sh`.
 9. Re-apply Argo CD + `kubectl apply -f k8s/apps/root-app.yaml`; wait for sync.
 
 ## Phase 3 secret migration reminder

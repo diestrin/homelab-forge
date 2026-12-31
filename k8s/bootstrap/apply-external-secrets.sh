@@ -35,4 +35,4 @@ echo "==> Waiting for ESO"
 kubectl wait --for=condition=Available -n forge-system deploy -l app.kubernetes.io/name=external-secrets --timeout=180s 2>/dev/null ||
   kubectl wait --for=condition=Available -n external-secrets deploy -l app.kubernetes.io/name=external-secrets --timeout=180s
 
-echo "OK: ESO installed (apply ClusterSecretStore after Vault token exists)"
+echo "OK: ESO installed (apply ClusterSecretStore after configure-vault-eso-auth.sh)"

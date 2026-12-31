@@ -1,0 +1,22 @@
+# Identity External Secrets uses to log in to Vault (Kubernetes auth, #90).
+# The operator mints a 10-minute token for it on demand; nothing is stored.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-eso-auth
+  namespace: forge-system
+automountServiceAccountToken: false
+---
+# Vault calls TokenReview with this account's own JWT.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vault-eso-auth-delegator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: vault-eso-auth
+    namespace: forge-system

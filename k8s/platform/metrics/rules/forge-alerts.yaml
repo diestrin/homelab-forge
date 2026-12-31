@@ -1,4 +1,4 @@
-# Forge platform alerts A1–A8 (see factory/plans/TASK-012.md).
+# Forge platform alerts A1–A8 (see factory/plans/TASK-012.md) and A9 (#90).
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -128,3 +128,19 @@ spec:
           annotations:
             summary: "Vault deployment not fully available (A8)"
             description: "Vault in forge-system has fewer ready replicas than desired for 5 minutes. Follow docs/runbooks/vault.md (unseal / pod health) before other secrets-dependent apps recover."
+
+        # The 5m window and max by (name) bridge operator restarts, which would
+        # otherwise reset `for`: the boot unseal unit restarts the operator every
+        # few minutes for as long as the store is not Ready.
+        - alert: ForgeSecretStoreNotReady
+          expr: |
+            max by (name) (
+              max_over_time(clustersecretstore_status_condition{condition="Ready",status="True"}[5m])
+            ) == 0
+          for: 10m
+          labels:
+            severity: critical
+            forge_alert_id: A9
+          annotations:
+            summary: "ClusterSecretStore {{ $labels.name }} is not Ready (A9)"
+            description: "External Secrets has not been able to use {{ $labels.name }} for more than 10 minutes, so no secret is refreshing. Running apps keep their old copies. Check `kubectl describe clustersecretstore {{ $labels.name }}` and docs/runbooks/vault.md (ESO)."

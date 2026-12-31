@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- External Secrets logs in to Vault with Kubernetes auth instead of an expiring
+  static token (#90): `k8s/bootstrap/configure-vault-eso-auth.sh`, ServiceAccount
+  `vault-eso-auth`, and alert A9 `ForgeSecretStoreNotReady`.
+
 - Close WAN ports / keep LAN SSH (#120):
   [`security/scripts/ufw-close-wan-keep-lan-ssh.sh`](./security/scripts/ufw-close-wan-keep-lan-ssh.sh)
   (backup + delete world 80/443/22; LAN limit + `tailscale0`), ADR-006 amendment,

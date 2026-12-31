@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `ledger-sync` (ADR-020): CronJobs that load bank email notices and
+  PDF statements into the household ledger sheet. Ships paused and in dry run; see
+  [`apps/ledger-sync/README.md`](./apps/ledger-sync/README.md).
 - Cluster-internal Bazarr 1.6.3 (`media` namespace) so subtitles download beside
   the Radarr and Sonarr libraries (#102). Tailscale Ingress only. The namespace
   CPU limit quota goes from 12 to 14 so certificate renewals still have room.

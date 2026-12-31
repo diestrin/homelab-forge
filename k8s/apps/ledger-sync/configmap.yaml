@@ -9,4 +9,4 @@ data:
   # Emails older than this are never read.
   START_DATE: "2026-12-01"
   # "1" reads everything and logs the counts without writing. Only "0" writes.
-  DRY_RUN: "1"
+  DRY_RUN: "0"

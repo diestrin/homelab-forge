@@ -1,0 +1,12 @@
+# Non-secret configuration. Whatever describes the bank, the sheet or the
+# accounts is private: it comes from Vault, see externalsecret.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ledger-sync-config
+  namespace: ledger
+data:
+  # Emails older than this are never read.
+  START_DATE: "2026-12-01"
+  # "1" reads everything and logs the counts without writing. Only "0" writes.
+  DRY_RUN: "1"

@@ -109,6 +109,7 @@ Examples of what syncs:
 | `media/media-secrets` | `secret/forge/media` | qBittorrent password + Servarr API keys (ADR-014) |
 | `storage/garage-secrets` | `secret/forge/garage` | Garage RPC secret + admin token (ADR-015) |
 | `obico/obico-secrets`, `obico/obico-db` | `secret/forge/obico` | Django secret key + database URL (ADR-016) |
+| `ledger/ledger-sync-secrets` | `secret/forge/ledger` | Google OAuth, sheet, account map, senders and subjects (ADR-020) |
 | `cloudflare/cloudflared-token` | `secret/forge/cloudflare` (`tunnel_token`) | Cloudflare Tunnel connector (#118) |
 | `tailscale/operator-oauth` | `secret/forge/tailscale` (`oauth_client_id`, `oauth_client_secret`) | Tailscale Kubernetes Operator (#119) |
 | *(Terraform env, not ESO)* | `secret/forge/cloudflare` (`api_token`) | `terraform/edge` Cloudflare provider (ADR-019) |

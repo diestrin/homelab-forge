@@ -72,15 +72,16 @@ will rewrite the date, reference, description and amounts of a provisional one.
 
 5. After merging, make the new `ledger-sync` package public on GitHub if the
    first image pull fails.
-6. The CronJobs start paused and in dry run. Try one by hand and read its counts:
+6. Setting this up again? In `configmap.yaml` set `DRY_RUN: "1"` first, so nothing is
+   written. Then try one job by hand and read its counts:
 
    ```bash
    kubectl -n ledger create job --from=cronjob/ledger-notices try-1
    kubectl -n ledger logs -f job/try-1
    ```
 
-7. In a pull request, set `DRY_RUN: "0"` in `configmap.yaml` and remove
-   `suspend: true` from both CronJobs.
+7. When the counts look right, set `DRY_RUN: "0"` in a pull request. To pause a job,
+   add `suspend: true` to its CronJob spec.
 
 ## When a job fails
 

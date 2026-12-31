@@ -10,8 +10,6 @@ metadata:
 spec:
   schedule: "20 6-22 * * *"
   timeZone: America/Costa_Rica
-  # Starts paused: turn on after a clean dry run, see the app README.
-  suspend: true
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 5

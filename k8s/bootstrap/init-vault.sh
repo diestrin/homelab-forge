@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Init/unseal Vault; write example policies; create ESO token; migrate ntfy if present.
+# Init/unseal Vault; write example policies; set up ESO Kubernetes auth; migrate ntfy if present.
 # Secrets written under /media/diestrin/data/secrets/vault/ (outside git).
 set -euo pipefail
 
@@ -72,11 +72,7 @@ vault write auth/approle/role/forge-agent \
   secret_id_ttl=0
 vault auth tune -user-lockout-disable=true approle/
 
-echo "==> Creating ESO token"
-ESO_TOKEN="$(vault token create -policy=platform -period=768h -orphan -format=json | jq -r .auth.client_token)"
-kubectl -n forge-system create secret generic vault-eso-token \
-  --from-literal=token="$ESO_TOKEN" \
-  --dry-run=client -o yaml | kubectl apply -f -
+"$REPO_ROOT/k8s/bootstrap/configure-vault-eso-auth.sh"
 
 # Migrate ntfy from age store if decryptable (toml/yaml-ish url = "...")
 if [[ -f /media/diestrin/data/secrets/bootstrap/secrets.age && -f /media/diestrin/data/secrets/bootstrap/age-key.txt ]]; then

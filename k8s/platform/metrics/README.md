@@ -118,7 +118,7 @@ Alloy is a DaemonSet (pod networking, not `hostNetwork`). It keeps only the loca
 node's pods via `HOSTNAME` = `spec.nodeName`, tails through the Kubernetes API
 (`loki.source.kubernetes`), and pushes to `loki-gateway`.
 
-## Alerts (PrometheusRule A1–A8)
+## Alerts (PrometheusRule A1–A9)
 
 Rules live in `rules/forge-alerts.yaml`. Labels include `forge_alert_id` and
 `severity` for Alertmanager routing.
@@ -133,6 +133,7 @@ Rules live in `rules/forge-alerts.yaml`. Labels include `forge_alert_id` and
 | A6 | CrashLoopBackOff / ImagePullBackOff | warning | 10m |
 | A7 | Deployment replicas unavailable | warning | 15m |
 | A8 | Vault deployment not ready | critical | 5m |
+| A9 | ClusterSecretStore not Ready | critical | 10m |
 
 Routing (Alertmanager):
 
@@ -222,10 +223,11 @@ k8s/platform/metrics/
 ├── helm/kube-prometheus-stack-values.yaml   # Helm values (Argo $values ref)
 ├── helm/loki-values.yaml                    # Loki monolithic + 7d retention
 ├── helm/alloy-values.yaml                   # Alloy DaemonSet log shipper
-├── rules/forge-alerts.yaml                  # PrometheusRule A1–A8
+├── rules/forge-alerts.yaml                  # PrometheusRule A1–A9
 ├── dashboards/forge-overview.json           # Provisioned via ConfigMap label
 ├── grafana-tailscale-ingress.yaml           # Mesh HTTPS via Tailscale operator
 ├── grafana-datasource-loki.yaml             # Grafana sidecar Loki datasource
+├── podmonitor-external-secrets.yaml         # ESO metrics for alert A9
 ├── externalsecret-*.yaml                    # Vault → Grafana + Alertmanager secrets
 └── kustomization.yaml
 ```

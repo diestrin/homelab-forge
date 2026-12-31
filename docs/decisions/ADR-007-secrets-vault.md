@@ -31,6 +31,14 @@ The repo is **public from day one**, so secrets must never live in git.
 5. **Never** commit Vault unseal keys, root token, or `.vault-token` to git.
 6. Public docs describe the pattern with example policies; real host paths/policies stay out of the default tree or use placeholders.
 
+## Amendment (2026-12-31, #90)
+
+External Secrets authenticates with Vault Kubernetes auth (role
+`external-secrets`, ServiceAccount `forge-system/vault-eso-auth`) instead of a
+static token in `vault-eso-token`. External Secrets does not renew tokens, so the
+static one expired silently twice and stopped every secret sync. AppRole was the
+alternative; it would still leave a long-lived `secret_id` in the cluster.
+
 ## Consequences
 
 - Phase 3 gains a Vault install + policy skeleton; Phase 4 workers depend on AppRole/token issuance.

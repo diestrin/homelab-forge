@@ -67,8 +67,39 @@ Slack + Cursor SDK (ADR-009):
 
 ## ESO
 
-`ClusterSecretStore/vault-backend` uses Secret `forge-system/vault-eso-token`
-(token created with the `platform` policy). Examples:
+`ClusterSecretStore/vault-backend` logs in with Vault Kubernetes auth, so there is
+no stored token to expire. External Secrets mints a short-lived token for
+ServiceAccount `forge-system/vault-eso-auth`, and Vault role `external-secrets`
+exchanges it for a 15-minute Vault token with the `platform` policy. Vault checks
+the login against the Kubernetes API with that same token, which is why the
+account is bound to `system:auth-delegator`.
+
+The Vault side is not GitOps. Apply it, or repair it, with an unsealed Vault:
+
+```bash
+./k8s/bootstrap/configure-vault-eso-auth.sh
+kubectl get clustersecretstore vault-backend   # Ready True
+kubectl get externalsecret -A                  # all SecretSynced
+```
+
+Alert `ForgeSecretStoreNotReady` (A9) fires when the store has not been Ready for
+more than 10 minutes. A login error naming `permission denied` usually means the
+role is missing or its bound account, namespace or audience does not match
+[`cluster-secret-store.yaml`](../../k8s/platform/external-secrets/cluster-secret-store.yaml).
+
+### Cutover from the static token (once)
+
+1. Before merging, run the script above from a checkout of the branch. It only
+   adds an auth method and a role; the old token is untouched.
+2. Merge. Argo CD `forge-root` syncs the ServiceAccount, binding and store.
+3. Check the store and every ExternalSecret with the commands above.
+4. Delete the unused Secret: `kubectl -n forge-system delete secret vault-eso-token`.
+
+Rollback: revert the merge. The old store then needs a new token in
+`vault-eso-token`. Vault caps token lifetimes at 768h (32 days) by default, even
+when a longer `-period` is requested.
+
+Examples of what syncs:
 
 | ExternalSecret (namespace) | Vault path | Use |
 | --- | --- | --- |

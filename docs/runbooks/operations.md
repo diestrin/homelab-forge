@@ -157,7 +157,7 @@ The former shell CronJob `forge-node-alert` is superseded by PrometheusRule aler
 
 ## Related runbooks
 
-- [media.md](./media.md) — Jellyfin + arr stack first-run (ADR-014).
+- [media.md](./media.md) — Jellyfin, arr stack, Bazarr, and family onboarding (ADR-014).
 - [tailscale-admin-apps.md](./tailscale-admin-apps.md) — Arr + Grafana on Tailscale (#119).
 - [network-exposure.md](./network-exposure.md) — WAN path, ports, SSH hardening.
 - [hotspot-wan-failover.md](./hotspot-wan-failover.md) — phone hotspot + Tailscale SSH (ADR-018).

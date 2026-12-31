@@ -1,0 +1,12 @@
+# Non-secret configuration. The sheet id, the account names and the card
+# endings are private: they come from Vault, see externalsecret.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bac-ledger-sync-config
+  namespace: bac-ledger
+data:
+  # Emails older than this are never read.
+  START_DATE: "2026-12-01"
+  # "1" reads everything and logs the counts without writing. Only "0" writes.
+  DRY_RUN: "1"

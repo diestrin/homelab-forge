@@ -1,0 +1,60 @@
+# BAC emails -> provisional rows. Hourly while the family is awake.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: bac-ledger-notices
+  namespace: bac-ledger
+  labels:
+    app: bac-ledger-sync
+    job: notices
+spec:
+  schedule: "20 6-22 * * *"
+  timeZone: America/Costa_Rica
+  # Starts paused: turn on after a clean dry run, see the app README.
+  suspend: true
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  startingDeadlineSeconds: 600
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      # kube_job_failed stays set until this object is gone. History limits
+      # keep a failed run indefinitely, so drop finished Jobs after 12h.
+      # Logs stay in Loki / journald.
+      ttlSecondsAfterFinished: 43200
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            app: bac-ledger-sync
+            job: notices
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sync
+              image: ghcr.io/diestrin/homelab-forge/bac-ledger-sync:main
+              imagePullPolicy: Always
+              args: ["notices"]
+              envFrom:
+                - configMapRef:
+                    name: bac-ledger-sync-config
+                - secretRef:
+                    name: bac-ledger-sync-secrets
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 64Mi
+                limits:
+                  cpu: 250m
+                  memory: 256Mi

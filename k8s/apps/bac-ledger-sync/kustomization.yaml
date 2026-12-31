@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bac-ledger
+resources:
+  - namespace.yaml
+  - networkpolicy.yaml
+  - externalsecret.yaml
+  - configmap.yaml
+  - cronjob-notices.yaml
+  - cronjob-statements.yaml

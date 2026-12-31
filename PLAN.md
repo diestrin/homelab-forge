@@ -97,6 +97,7 @@ Highlights:
 | [ADR-016](./docs/decisions/ADR-016-obico-printer-monitoring.md) | Self-hosted Obico printer monitoring | Accepted |
 | [ADR-018](./docs/decisions/ADR-018-tailscale-ssh-failover.md) | Tailscale SSH failover + mesh admin HTTP(S) (#119) | Accepted |
 | [ADR-019](./docs/decisions/ADR-019-terraform-edge.md) | Terraform for CF Tunnel DNS/routes + Tailscale ACL | Accepted |
+| [ADR-020](./docs/decisions/ADR-020-bac-ledger-sync.md) | BAC emails and statements → ledger sheet, no bank login | Proposed |
 
 ## Accepted answers (formerly open questions)
 

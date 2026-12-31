@@ -19,7 +19,7 @@ Do not `kubectl apply` these manifests.
 | Sonarr (Tailscale) | `https://sonarr.<tailnet>.ts.net` |
 | Prowlarr (Tailscale) | `https://prowlarr.<tailnet>.ts.net` |
 | qBittorrent (Tailscale) | `https://qbittorrent.<tailnet>.ts.net` |
-| Bazarr (port-forward) | `kubectl -n media port-forward svc/bazarr 6767:6767` |
+| Bazarr (Tailscale) | `https://bazarr.<tailnet>.ts.net` |
 
 Arr UIs stay **ClusterIP** with **Tailscale Ingress** only (GitHub #119) — not
 Cloudflare, not Traefik public hostnames. Operator setup:
@@ -31,10 +31,10 @@ kubectl -n media port-forward svc/radarr 7878:7878
 kubectl -n media port-forward svc/sonarr 8989:8989
 kubectl -n media port-forward svc/prowlarr 9696:9696
 kubectl -n media port-forward svc/qbittorrent 8080:8080
+kubectl -n media port-forward svc/bazarr 6767:6767
 ```
 
-FlareSolverr stays ClusterIP (Prowlarr in-cluster only). Bazarr is ClusterIP
-with no Ingress of any kind.
+FlareSolverr stays ClusterIP (Prowlarr in-cluster only).
 
 DNS: `media.diegobarahona.com` and
 `requests.diegobarahona.com` follow the public path (No-IP / Cloudflare
@@ -247,11 +247,9 @@ Prowlarr, qBittorrent, and Bazarr are operator-only.
 
 ### 7. Bazarr (subtitles)
 
-```bash
-kubectl -n media port-forward svc/bazarr 6767:6767
-```
-
-Open `http://127.0.0.1:6767`. Bazarr starts without a login: set one first under
+Open `https://bazarr.<tailnet>.ts.net` from a tailnet device (fallback:
+`kubectl -n media port-forward svc/bazarr 6767:6767`, then
+`http://127.0.0.1:6767`). Bazarr starts without a login: set one first under
 **Settings → General → Security** (Form authentication). Bazarr's own API key stays
 in its UI. Nothing else in the cluster reads it. Radarr and Sonarr keys come
 from Vault:
@@ -261,8 +259,10 @@ vault kv get -field=radarr_api_key secret/forge/media
 vault kv get -field=sonarr_api_key secret/forge/media
 ```
 
-In **Settings → General → Allowed hosts**, add `localhost` and `127.0.0.1`. Keep
-`localhost` in that list: the health probes use it.
+In **Settings → General → Allowed hosts**, add `localhost`, `127.0.0.1`, and
+`bazarr.<tailnet>.ts.net`. Keep `localhost` in that list: the health probes use
+it. Leave **Trusted Networks** empty: Bazarr then accepts the HTTPS header from
+the Tailscale proxy.
 
 1. **Settings → Sonarr:** host `sonarr`, port `8989`, API key above. Both sides
    use `/data/media/tv`, so leave path mapping empty.
@@ -278,7 +278,7 @@ In **Settings → General → Allowed hosts**, add `localhost` and `127.0.0.1`. 
    appear next to the video under `/data/media/tv`, not as a second copy of
    the video.
 
-Bazarr is ClusterIP only. Do not add a public Ingress.
+Do not add a public Ingress for Bazarr.
 
 ### 8. Playback smoke test
 
@@ -375,6 +375,7 @@ Expect that noise after qBittorrent starts; it is not a new host listener.
 | Radarr says it cannot connect to qBittorrent | Host `qbittorrent`, port `8080`, user `admin`, Vault `qbittorrent_webui_password`. An empty login makes qBittorrent 5.2 return 401, which Radarr shows on the Host field |
 | Stuck downloads | qBittorrent categories vs Radarr/Sonarr category names; completed-download handling |
 | Bazarr cannot see the episode path | Radarr/Sonarr root folder must be `/data/media/...` inside the pod. Do not add a path mapping when both sides already use `/data` |
+| Bazarr returns 400 on its Tailscale address | `bazarr.<tailnet>.ts.net` is missing from Settings → General → Allowed hosts. Use the port-forward to add it |
 | Bazarr provider test fails | Pod has HTTP/HTTPS egress (`allow-egress-http-https` includes `bazarr`); provider enabled in Settings → Providers |
 | Chromecast fails | Client and Chromecast using the public HTTPS URL; cert valid |
 

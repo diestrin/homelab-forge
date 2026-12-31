@@ -1,5 +1,5 @@
 # Internal only. Subtitles for the Radarr/Sonarr libraries (epic #60, issue #102).
-# No Ingress. First-run wiring is in docs/runbooks/media.md.
+# Tailscale Ingress only (tailscale-ingress.yaml). First-run wiring is in docs/runbooks/media.md.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

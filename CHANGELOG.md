@@ -9,8 +9,8 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Cluster-internal Bazarr 1.6.3 (`media` namespace) so subtitles download beside
-  the Radarr and Sonarr libraries (#102). No Ingress. The namespace CPU limit
-  quota goes from 12 to 14 so certificate renewals still have room.
+  the Radarr and Sonarr libraries (#102). Tailscale Ingress only. The namespace
+  CPU limit quota goes from 12 to 14 so certificate renewals still have room.
 - Family onboarding steps for Jellyfin and Seerr in
   [`docs/runbooks/media.md`](./docs/runbooks/media.md) (#103).
 
